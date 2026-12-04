@@ -80,6 +80,7 @@ export async function getFamily(): Promise<FamilyData> {
         birth: fuzzy(p.birth_date, p.birth_precision, p.birth_qualifier),
         death: p.death_date ? fuzzy(p.death_date, p.death_precision, p.death_qualifier) : undefined,
         isLiving: p.is_living,
+        gender: p.gender === "female" || p.gender === "male" ? p.gender : undefined,
         lineageIds: (memberships.data ?? []).filter((m) => m.person_id === p.id).map((m) => m.lineage_id),
         bio: p.bio ?? undefined,
         portrait: p.portrait_path ? urls.get(p.portrait_path) ?? undefined : undefined,

@@ -35,6 +35,8 @@ export interface Person {
   birth: FuzzyDate;
   death?: FuzzyDate;
   isLiving: boolean;
+  /** Only set when the family has said; used for words like Mother or Brother. */
+  gender?: "female" | "male";
   lineageIds: string[];
   hometown?: string;
   bio?: string;
