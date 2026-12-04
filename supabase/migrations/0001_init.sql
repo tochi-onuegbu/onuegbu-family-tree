@@ -142,7 +142,7 @@ create table suggestion (
 
 -- Ancestors of a person, any depth.
 create or replace function ancestors(start_id text)
-returns table (person_id text, depth int) language sql stable as $$
+returns table (person_id text, depth int) language sql stable set search_path = public as $$
   with recursive up as (
     select parent_id as person_id, 1 as depth from parent_link where child_id = start_id
     union
@@ -152,7 +152,7 @@ returns table (person_id text, depth int) language sql stable as $$
 $$;
 
 -- Row-level security: members only; admins write; people may update themselves.
-create or replace function my_role() returns member_role language sql stable security definer as $$
+create or replace function my_role() returns member_role language sql stable security definer set search_path = public as $$
   select role from member where user_id = auth.uid();
 $$;
 
