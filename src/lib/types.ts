@@ -1,0 +1,106 @@
+// Types mirror supabase/migrations/0001_init.sql so the local seed and the
+// database share one shape.
+
+export type DatePrecision = "exact" | "month" | "year" | "decade" | "unknown";
+export type DateQualifier = "on" | "about" | "before" | "after";
+
+/** A date that may only be partly known, e.g. "about 2000". */
+export interface FuzzyDate {
+  /** ISO date; for partial dates the unknown parts are filled with 01. */
+  value: string | null;
+  precision: DatePrecision;
+  qualifier: DateQualifier;
+}
+
+export type NameType =
+  | "native"
+  | "christian"
+  | "title"
+  | "nickname"
+  | "birth_surname"
+  | "married_surname"
+  | "surname";
+
+export interface PersonName {
+  type: NameType;
+  value: string;
+  meaning?: string;
+}
+
+export interface Person {
+  id: string;
+  /** The name most of the family uses for this person. */
+  displayName: string;
+  names: PersonName[];
+  birth: FuzzyDate;
+  death?: FuzzyDate;
+  isLiving: boolean;
+  lineageIds: string[];
+  hometown?: string;
+  bio?: string;
+  /** Path or URL of the portrait, if one has been set. */
+  portrait?: string;
+}
+
+export type UnionType = "traditional" | "church" | "court" | "unknown";
+
+export interface Union {
+  id: string;
+  partnerIds: [string, string];
+  types: UnionType[];
+  start?: FuzzyDate;
+  /** For households with several wives: 1 = first wife, and so on. */
+  order?: number;
+  story?: string;
+}
+
+export type ParentLinkType = "biological" | "adopted" | "step" | "fostered" | "unknown";
+
+export interface ParentLink {
+  childId: string;
+  parentId: string;
+  unionId?: string;
+  type: ParentLinkType;
+}
+
+export interface Lineage {
+  id: string;
+  name: string;
+  description: string;
+}
+
+export interface Media {
+  id: string;
+  url: string;
+  caption: string;
+  date?: FuzzyDate;
+  personIds: string[];
+  uploadedBy?: string;
+  uploadedAt: string;
+}
+
+export interface Story {
+  id: string;
+  title: string;
+  body: string;
+  toldBy?: string;
+  personIds: string[];
+}
+
+export interface HistoricalEra {
+  id: string;
+  name: string;
+  start: string;
+  end: string;
+  note: string;
+}
+
+export interface FamilyData {
+  lineages: Lineage[];
+  people: Person[];
+  unions: Union[];
+  parentLinks: ParentLink[];
+  media: Media[];
+  stories: Story[];
+  eras: HistoricalEra[];
+}

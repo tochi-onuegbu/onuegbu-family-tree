@@ -1,0 +1,8 @@
+node_modules
+.next
+next-env.d.ts
+*.tsbuildinfo
+.env*.local
+# local uploads and the local data file are personal family data
+data/uploads/
+data/local.json
