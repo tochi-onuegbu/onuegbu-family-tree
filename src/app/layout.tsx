@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { UliBand } from "@/components/Uli";
-import { getViewer } from "@/lib/store";
+import { getViewer, isPublicPreview } from "@/lib/store";
 import { signOut } from "./login/actions";
 import "./globals.css";
 
@@ -13,17 +13,19 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
+  const open = !viewer && (await isPublicPreview());
   return (
     <html lang="en">
       <body>
         <header className="site-header">
           <div className="wrap">
             <Link href="/" className="brand">Onuegbu <span>Family House</span></Link>
-            {viewer && (
+            {(viewer || open) && (
             <nav className="nav" aria-label="Exhibit rooms">
               <Link href="/#tree">Family tree</Link>
               <Link href="/timeline">Timeline</Link>
               <Link href="/photos">Photos</Link>
+              {open && <Link href="/login">Sign in</Link>}
               {viewer && (
                 <form action={signOut} style={{ display: "inline" }}>
                   <button className="linklike" title={viewer.email}>Sign out</button>

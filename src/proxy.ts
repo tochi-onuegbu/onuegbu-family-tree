@@ -23,6 +23,9 @@ export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   const isPublic = path.startsWith("/login") || path.startsWith("/auth");
   if (!data?.claims && !isPublic) {
+    // Preview switch (site_setting.public_preview): open read-only to anyone.
+    const { data: open } = await supabase.rpc("site_is_public");
+    if (open === true) return response;
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";

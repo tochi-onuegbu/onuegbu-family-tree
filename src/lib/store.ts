@@ -192,6 +192,13 @@ export async function approvePhoto(id: string) {
 /** For pages: the viewer plus the family, or no family if not yet a member. */
 export async function loadForPage() {
   const viewer = await getViewer();
-  if (!viewer?.role) return { viewer, data: null };
+  if (!viewer?.role && !(await isPublicPreview())) return { viewer, data: null };
   return { viewer, data: await getFamily() };
+}
+
+/** True while the house is open to anyone with the link (read-only). */
+export async function isPublicPreview() {
+  const sb = await supabaseServer();
+  const { data } = await sb.rpc("site_is_public");
+  return data === true;
 }
