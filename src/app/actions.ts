@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addPhoto, setPortrait } from "@/lib/store";
+import { addPhoto, approvePhoto, setPortrait } from "@/lib/store";
 
 export interface UploadState {
   ok?: string;
@@ -34,4 +34,9 @@ export async function uploadPhoto(_: UploadState, form: FormData): Promise<Uploa
   }
   revalidatePath("/", "layout");
   return { ok: files.length === 1 ? "Photo added to the exhibit." : `${files.length} photos added to the exhibit.` };
+}
+
+export async function approve(form: FormData) {
+  await approvePhoto(String(form.get("id") ?? ""));
+  revalidatePath("/", "layout");
 }

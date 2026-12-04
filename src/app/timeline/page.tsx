@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { getFamily } from "@/lib/store";
+import { loadForPage } from "@/lib/store";
+import { NotInvited } from "@/components/NotInvited";
 import { formatDate } from "@/lib/family";
 import type { FuzzyDate } from "@/lib/types";
 
@@ -18,7 +19,8 @@ type Entry = {
 const exact = (value: string): FuzzyDate => ({ value, precision: "exact", qualifier: "on" });
 
 export default async function TimelinePage() {
-  const data = await getFamily();
+  const { viewer, data } = await loadForPage();
+  if (!data) return viewer ? <NotInvited email={viewer.email} /> : null;
   const entries: Entry[] = [
     ...data.eras.map((e) => ({
       key: e.id,

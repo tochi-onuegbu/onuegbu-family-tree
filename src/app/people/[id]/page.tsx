@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getFamily } from "@/lib/store";
+import { canEditAll, canUpload, loadForPage } from "@/lib/store";
+import { NotInvited } from "@/components/NotInvited";
 import { childrenOf, formatDate, parentsOf, partnersOf, siblingsOf } from "@/lib/family";
 import type { NameType, Person } from "@/lib/types";
 import { Portrait } from "@/components/Portrait";
@@ -37,7 +38,8 @@ function RelGroup({ title, igbo, people }: { title: string; igbo: string; people
 
 export default async function PersonRoom({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const data = await getFamily();
+  const { viewer, data } = await loadForPage();
+  if (!data) return viewer ? <NotInvited email={viewer.email} /> : null;
   const person = data.people.find((p) => p.id === id);
   if (!person) notFound();
 
@@ -119,6 +121,7 @@ export default async function PersonRoom({ params }: { params: Promise<{ id: str
                     <figcaption>
                       {m.caption || "Untitled"}
                       {m.date && <div className="who">{formatDate(m.date)}</div>}
+                      {m.approved === false && <div className="pending-tag">Waiting for approval</div>}
                     </figcaption>
                   </figure>
                 ))}
@@ -149,17 +152,21 @@ export default async function PersonRoom({ params }: { params: Promise<{ id: str
               <RelGroup title="Siblings" igbo="Ụmụnne" people={siblingsOf(data, person.id)} />
               <RelGroup title="Children" igbo="Ụmụaka" people={kids} />
             </div>
-            <div className="panel" style={{ marginBottom: 20 }}>
-              <h3>Profile picture</h3>
-              <PortraitForm personId={person.id} firstName={first} />
-            </div>
-            <div className="panel">
-              <h3>Add photos of {first}</h3>
-              <PhotoForm
-                people={data.people.map((p) => ({ id: p.id, name: p.displayName.split(" ")[0] }))}
-                defaultTagged={[person.id]}
-              />
-            </div>
+            {(canEditAll(viewer) || viewer?.personId === person.id) && (
+              <div className="panel" style={{ marginBottom: 20 }}>
+                <h3>{viewer?.personId === person.id ? "Your profile picture" : "Profile picture"}</h3>
+                <PortraitForm personId={person.id} firstName={first} />
+              </div>
+            )}
+            {canUpload(viewer) && (
+              <div className="panel">
+                <h3>Add photos of {first}</h3>
+                <PhotoForm
+                  people={data.people.map((p) => ({ id: p.id, name: p.displayName.split(" ")[0] }))}
+                  defaultTagged={[person.id]}
+                />
+              </div>
+            )}
           </aside>
         </div>
       </section>

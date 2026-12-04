@@ -1,46 +1,132 @@
 import "server-only";
-import { promises as fs } from "fs";
-import path from "path";
-import { seed } from "@/data/seed";
-import type { FamilyData, Media, Person } from "./types";
+import { supabaseServer } from "./supabase/server";
+import type { DatePrecision, DateQualifier, FamilyData, FuzzyDate, Media, NameType, Person } from "./types";
 
-// Phase 1 storage: the seed file plus a local JSON file for anything added in
-// the app (portraits, photos). This keeps the app runnable with no accounts.
-// Swapping to Supabase means re-implementing these functions against the
-// tables in supabase/migrations; pages only call this module.
+// All reads and writes go through here, as the signed-in member, so the
+// database's row-level security decides what each person can see and change.
 
-const LOCAL_FILE = path.join(process.cwd(), "data", "local.json");
-export const UPLOAD_DIR = path.join(process.cwd(), "data", "uploads");
+const BUCKET = "family-media";
+const SIGNED_URL_SECONDS = 60 * 60;
 
-interface LocalChanges {
-  portraits: Record<string, string>;
-  media: Media[];
+export type Role = "owner" | "admin" | "contributor" | "viewer";
+export interface Viewer {
+  userId: string;
+  email: string;
+  role: Role | null;
+  personId: string | null;
 }
 
-async function readLocal(): Promise<LocalChanges> {
-  try {
-    return JSON.parse(await fs.readFile(LOCAL_FILE, "utf8")) as LocalChanges;
-  } catch {
-    return { portraits: {}, media: [] };
-  }
-}
-
-async function writeLocal(changes: LocalChanges) {
-  await fs.mkdir(path.dirname(LOCAL_FILE), { recursive: true });
-  await fs.writeFile(LOCAL_FILE, JSON.stringify(changes, null, 2));
-}
-
-export async function getFamily(): Promise<FamilyData> {
-  const local = await readLocal();
+export async function getViewer(): Promise<Viewer | null> {
+  const sb = await supabaseServer();
+  const { data } = await sb.auth.getClaims();
+  if (!data?.claims) return null;
+  const userId = data.claims.sub;
+  const { data: m } = await sb.from("member").select("role, person_id").eq("user_id", userId).maybeSingle();
   return {
-    ...seed,
-    people: seed.people.map((p) => ({ ...p, portrait: local.portraits[p.id] ?? p.portrait })),
-    media: [...seed.media, ...local.media],
+    userId,
+    email: String(data.claims.email ?? ""),
+    role: (m?.role as Role) ?? null,
+    personId: m?.person_id ?? null,
   };
 }
 
-export async function getPerson(id: string): Promise<Person | undefined> {
-  return (await getFamily()).people.find((p) => p.id === id);
+export const canEditAll = (v: Viewer | null) => v?.role === "owner" || v?.role === "admin";
+export const canUpload = (v: Viewer | null) => canEditAll(v) || v?.role === "contributor";
+
+const fuzzy = (value: string | null, precision: string | null, qualifier: string | null): FuzzyDate => ({
+  value,
+  precision: (value ? precision ?? "exact" : "unknown") as DatePrecision,
+  qualifier: (qualifier ?? "on") as DateQualifier,
+});
+
+async function signedUrls(paths: string[]) {
+  const unique = [...new Set(paths.filter(Boolean))];
+  if (unique.length === 0) return new Map<string, string>();
+  const sb = await supabaseServer();
+  const { data } = await sb.storage.from(BUCKET).createSignedUrls(unique, SIGNED_URL_SECONDS);
+  return new Map<string, string>((data ?? []).filter((d) => d.signedUrl && d.path).map((d) => [d.path as string, d.signedUrl as string]));
+}
+
+export async function getFamily(): Promise<FamilyData> {
+  const sb = await supabaseServer();
+  const [people, names, lineages, unions, links, media, tags, stories, storyPeople, eras] = await Promise.all([
+    sb.from("person").select("*"),
+    sb.from("person_name").select("*").order("sort_order"),
+    sb.from("lineage").select("*"),
+    sb.from("family_union").select("*"),
+    sb.from("parent_link").select("*"),
+    sb.from("media").select("*").order("created_at", { ascending: false }),
+    sb.from("media_person").select("*"),
+    sb.from("story").select("*"),
+    sb.from("story_person").select("*"),
+    sb.from("historical_era").select("*").order("start_date"),
+  ]);
+  const memberships = await sb.from("person_lineage").select("*");
+
+  const urls = await signedUrls([
+    ...(people.data ?? []).map((p) => p.portrait_path).filter(Boolean),
+    ...(media.data ?? []).map((m) => m.storage_path),
+  ]);
+
+  return {
+    lineages: (lineages.data ?? []).map((l) => ({ id: l.id, name: l.name, description: l.description ?? "" })),
+    people: (people.data ?? []).map(
+      (p): Person => ({
+        id: p.id,
+        displayName: p.display_name,
+        names: (names.data ?? [])
+          .filter((n) => n.person_id === p.id)
+          .map((n) => ({ type: n.type as NameType, value: n.value, meaning: n.meaning ?? undefined })),
+        birth: fuzzy(p.birth_date, p.birth_precision, p.birth_qualifier),
+        death: p.death_date ? fuzzy(p.death_date, p.death_precision, p.death_qualifier) : undefined,
+        isLiving: p.is_living,
+        lineageIds: (memberships.data ?? []).filter((m) => m.person_id === p.id).map((m) => m.lineage_id),
+        bio: p.bio ?? undefined,
+        portrait: p.portrait_path ? urls.get(p.portrait_path) ?? undefined : undefined,
+      }),
+    ),
+    unions: (unions.data ?? []).map((u) => ({
+      id: u.id,
+      partnerIds: [u.partner_a, u.partner_b] as [string, string],
+      types: u.types,
+      order: u.wife_order ?? undefined,
+      story: u.story ?? undefined,
+    })),
+    parentLinks: (links.data ?? []).map((l) => ({
+      childId: l.child_id,
+      parentId: l.parent_id,
+      unionId: l.union_id ?? undefined,
+      type: l.type,
+    })),
+    media: (media.data ?? [])
+      .filter((m) => urls.has(m.storage_path))
+      .map(
+        (m): Media => ({
+          id: m.id,
+          url: urls.get(m.storage_path)!,
+          caption: m.caption ?? "",
+          date: m.date ? fuzzy(m.date, m.date_precision, "about") : undefined,
+          personIds: (tags.data ?? []).filter((t) => t.media_id === m.id).map((t) => t.person_id),
+          uploadedBy: m.uploaded_by ?? undefined,
+          uploadedAt: m.created_at,
+          approved: m.approved,
+        }),
+      ),
+    stories: (stories.data ?? []).map((s) => ({
+      id: s.id,
+      title: s.title,
+      body: s.body,
+      toldBy: s.told_by ?? undefined,
+      personIds: (storyPeople.data ?? []).filter((x) => x.story_id === s.id).map((x) => x.person_id),
+    })),
+    eras: (eras.data ?? []).map((e) => ({
+      id: e.id,
+      name: e.name,
+      start: e.start_date,
+      end: e.end_date,
+      note: e.note ?? "",
+    })),
+  };
 }
 
 const ALLOWED = new Map([
@@ -51,47 +137,61 @@ const ALLOWED = new Map([
 ]);
 export const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 
-async function saveFile(file: File): Promise<string> {
+async function uploadFile(folder: string, file: File): Promise<string> {
   const ext = ALLOWED.get(file.type);
   if (!ext) throw new Error("Please upload a JPG, PNG, WebP or GIF image.");
   if (file.size > MAX_UPLOAD_BYTES) throw new Error("Images must be 20 MB or smaller.");
-  await fs.mkdir(UPLOAD_DIR, { recursive: true });
-  const name = `${Date.now()}-${crypto.randomUUID().slice(0, 8)}.${ext}`;
-  await fs.writeFile(path.join(UPLOAD_DIR, name), Buffer.from(await file.arrayBuffer()));
-  return `/media/${name}`;
+  const sb = await supabaseServer();
+  const path = `${folder}/${crypto.randomUUID()}.${ext}`;
+  const { error } = await sb.storage.from(BUCKET).upload(path, file, { contentType: file.type });
+  if (error) throw new Error("You don't have permission to upload here yet. Ask an admin.");
+  return path;
 }
 
 export async function setPortrait(personId: string, file: File) {
-  if (!seed.people.some((p) => p.id === personId)) throw new Error("Unknown person.");
-  const url = await saveFile(file);
-  const local = await readLocal();
-  local.portraits[personId] = url;
-  await writeLocal(local);
-  return url;
+  const viewer = await getViewer();
+  if (!canEditAll(viewer) && viewer?.personId !== personId) {
+    throw new Error("You can only change your own profile picture.");
+  }
+  const path = await uploadFile(`portraits/${personId}`, file);
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("person").update({ portrait_path: path }).eq("id", personId).select("id");
+  if (error || !data?.length) throw new Error("Couldn't save the picture. Please try again.");
 }
 
-export async function addPhoto(input: {
-  file: File;
-  caption: string;
-  year?: string;
-  personIds: string[];
-}) {
-  const known = new Set(seed.people.map((p) => p.id));
-  const personIds = input.personIds.filter((id) => known.has(id));
-  const url = await saveFile(input.file);
-  const year = input.year && /^\d{4}$/.test(input.year) ? input.year : undefined;
-  const media: Media = {
-    id: crypto.randomUUID(),
-    url,
-    caption: input.caption.slice(0, 500),
-    date: year
-      ? { value: `${year}-01-01`, precision: "year", qualifier: "about" }
-      : undefined,
-    personIds,
-    uploadedAt: new Date().toISOString(),
-  };
-  const local = await readLocal();
-  local.media.push(media);
-  await writeLocal(local);
-  return media;
+export async function addPhoto(input: { file: File; caption: string; year?: string; personIds: string[] }) {
+  const viewer = await getViewer();
+  if (!viewer || !canUpload(viewer)) throw new Error("Viewers can't upload photos yet. Ask an admin.");
+  const path = await uploadFile("photos", input.file);
+  const year = input.year && /^\d{4}$/.test(input.year) ? input.year : null;
+  const sb = await supabaseServer();
+  const { data, error } = await sb
+    .from("media")
+    .insert({
+      storage_path: path,
+      caption: input.caption.slice(0, 500) || null,
+      date: year ? `${year}-01-01` : null,
+      date_precision: year ? "year" : null,
+      uploaded_by: viewer.userId,
+      approved: canEditAll(viewer),
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error("Couldn't save the photo. Please try again.");
+  if (input.personIds.length > 0) {
+    await sb.from("media_person").insert(input.personIds.map((person_id) => ({ media_id: data.id, person_id })));
+  }
+}
+
+export async function approvePhoto(id: string) {
+  const sb = await supabaseServer();
+  const { data } = await sb.from("media").update({ approved: true }).eq("id", id).select("id");
+  if (!data?.length) throw new Error("Only admins can approve photos.");
+}
+
+/** For pages: the viewer plus the family, or no family if not yet a member. */
+export async function loadForPage() {
+  const viewer = await getViewer();
+  if (!viewer?.role) return { viewer, data: null };
+  return { viewer, data: await getFamily() };
 }

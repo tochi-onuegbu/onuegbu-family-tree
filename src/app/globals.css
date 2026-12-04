@@ -187,3 +187,7 @@ h3 { font-size: 1.2rem; }
   .tree-stem { height: 20px; }
   .tree-couple .person-card { width: 220px; }
 }
+
+.linklike { background: none; border: 0; padding: 0; font: inherit; font-size: 0.95rem; color: inherit; opacity: 0.85; cursor: pointer; }
+.linklike:hover { opacity: 1; color: var(--ochre); }
+.pending-tag { display: inline-block; font-size: 0.75rem; padding: 1px 8px; border-radius: 999px; background: #fbefd2; color: #7a5410; margin-top: 4px; }

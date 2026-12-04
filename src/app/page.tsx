@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { getFamily } from "@/lib/store";
+import { loadForPage } from "@/lib/store";
+import { NotInvited } from "@/components/NotInvited";
 import { FamilyTree } from "@/components/FamilyTree";
 import { UliMotif } from "@/components/Uli";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const data = await getFamily();
+  const { viewer, data } = await loadForPage();
+  if (!data) return viewer ? <NotInvited email={viewer.email} /> : null;
   const count = (lineageId: string) => data.people.filter((p) => p.lineageIds.includes(lineageId)).length;
   return (
     <>

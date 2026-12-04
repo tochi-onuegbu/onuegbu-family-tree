@@ -1,11 +1,14 @@
-import { getFamily } from "@/lib/store";
+import { canEditAll, canUpload, loadForPage } from "@/lib/store";
+import { approve } from "@/app/actions";
+import { NotInvited } from "@/components/NotInvited";
 import { formatDate } from "@/lib/family";
 import { PhotoForm } from "@/components/UploadForms";
 
 export const dynamic = "force-dynamic";
 
 export default async function PhotosPage() {
-  const data = await getFamily();
+  const { viewer, data } = await loadForPage();
+  if (!data) return viewer ? <NotInvited email={viewer.email} /> : null;
   const nameOf = (id: string) => data.people.find((p) => p.id === id)?.displayName.split(" ")[0];
   const photos = [...data.media].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
   return (
@@ -29,6 +32,17 @@ export default async function PhotosPage() {
                         .filter(Boolean)
                         .join(" · ")}
                     </div>
+                    {m.approved === false && (
+                      <div>
+                        <span className="pending-tag">Waiting for approval</span>
+                        {canEditAll(viewer) && (
+                          <form action={approve} style={{ display: "inline", marginLeft: 8 }}>
+                            <input type="hidden" name="id" value={m.id} />
+                            <button className="linklike" style={{ color: "var(--camwood)", fontSize: "0.85rem" }}>Approve</button>
+                          </form>
+                        )}
+                      </div>
+                    )}
                   </figcaption>
                 </figure>
               ))}
@@ -36,10 +50,14 @@ export default async function PhotosPage() {
           )}
         </div>
         <aside>
-          <div className="panel">
-            <h3>Add photos</h3>
-            <PhotoForm people={data.people.map((p) => ({ id: p.id, name: p.displayName.split(" ")[0] }))} />
-          </div>
+          {canUpload(viewer) ? (
+            <div className="panel">
+              <h3>Add photos</h3>
+              <PhotoForm people={data.people.map((p) => ({ id: p.id, name: p.displayName.split(" ")[0] }))} />
+            </div>
+          ) : (
+            <p className="empty">Ask an admin to make you a contributor to add photos.</p>
+          )}
         </aside>
       </div>
     </section>

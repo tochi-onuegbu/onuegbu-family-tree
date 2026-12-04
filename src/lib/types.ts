@@ -77,6 +77,7 @@ export interface Media {
   personIds: string[];
   uploadedBy?: string;
   uploadedAt: string;
+  approved?: boolean;
 }
 
 export interface Story {
