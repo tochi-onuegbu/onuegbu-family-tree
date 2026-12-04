@@ -2,6 +2,7 @@ import Link from "next/link";
 import { loadForPage } from "@/lib/store";
 import { NotInvited } from "@/components/NotInvited";
 import { FamilyTree } from "@/components/FamilyTree";
+import { TreeSwitcher } from "@/components/tree3d/TreeSwitcher";
 import { UliMotif } from "@/components/Uli";
 
 export const dynamic = "force-dynamic";
@@ -31,7 +32,7 @@ export default async function Home() {
             Martin and Ebere, and their children. Tap anyone to step into their room. More generations
             on both sides will appear here as the family adds them.
           </p>
-          <FamilyTree data={data} />
+          <TreeSwitcher data={data} flat={<FamilyTree data={data} />} />
         </div>
       </section>
 
