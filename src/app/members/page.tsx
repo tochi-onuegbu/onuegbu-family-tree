@@ -6,6 +6,7 @@ import { Figure, assignPalettes } from "@/components/atlas/Figure";
 import { first } from "@/components/atlas/util";
 import { sortByAge } from "@/lib/family";
 import { InviteRow } from "./InviteRow";
+import { SideChips } from "./SideChips";
 import { removeInvite } from "./actions";
 import "@/components/atlas/atlas.css";
 
@@ -17,11 +18,14 @@ export default async function MembersPage() {
   const viewer = await getViewer();
   if (!canEditAll(viewer)) redirect("/");
   const sb = await supabaseServer();
-  const [data, { data: invites }, { data: members }] = await Promise.all([
+  const [data, { data: invites }, { data: members }, { data: sides }] = await Promise.all([
     getFamily(),
     sb.from("invite").select("email, role, person_id"),
     sb.from("member").select("person_id"),
+    sb.from("member_lineage_access").select("person_id, lineage_id, access"),
   ]);
+  const accessFor = (pid: string) =>
+    Object.fromEntries((sides ?? []).filter((x) => x.person_id === pid).map((x) => [x.lineage_id, x.access])) as Record<string, "show" | "hide">;
   const joined = new Set((members ?? []).map((m) => m.person_id));
   const people = sortByAge(data.people);
   assignPalettes(data.people.map((p) => p.id));
@@ -35,7 +39,8 @@ export default async function MembersPage() {
         </h1>
         <p className="v2-lead">
           Add the email each person signs in with. When they sign in, the site opens on their own card and labels everyone
-          from their side of the family.
+          from their side of the family. Each person sees their own bloodline: their parents, grandparents and everyone
+          descended from them, plus partners. Use the side chips to always show or hide a side for someone.
         </p>
       </header>
       <ul className="m-list">
@@ -61,6 +66,9 @@ export default async function MembersPage() {
                   <input type="hidden" name="email" value={inv.email} />
                   <button className="m-remove" aria-label={`Remove ${first(p)}'s email`}>Remove</button>
                 </form>
+              )}
+              {viewer?.personId !== p.id && (inv || joined.has(p.id)) && (
+                <SideChips personId={p.id} lineages={data.lineages} access={accessFor(p.id)} />
               )}
             </li>
           );

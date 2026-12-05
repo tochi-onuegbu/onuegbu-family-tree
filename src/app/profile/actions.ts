@@ -184,3 +184,33 @@ export async function removePersonPhoto(_: EditState, f: FormData): Promise<Edit
   }
   return done("Photo deleted.");
 }
+
+// ---- Family notes: "this might not be right" ------------------------------
+
+const TOPICS = ["name", "date", "place", "story", "photo", "other"];
+
+export async function addNote(_: EditState, f: FormData): Promise<EditState> {
+  const viewer = await getViewer();
+  if (!viewer?.role) return { error: "Sign in to leave a note." };
+  const body = str(f, "body").slice(0, 2000);
+  if (!body) return { error: "Write the note first." };
+  const topic = TOPICS.includes(str(f, "topic")) ? str(f, "topic") : "other";
+  const sb = await supabaseServer();
+  const { error } = await sb
+    .from("note")
+    .insert({ person_id: str(f, "personId"), topic, body, author: viewer.userId, author_name: str(f, "authorName") || null });
+  if (error) return fail(error, "You can't leave a note on this page.");
+  return done("Note added. Thank you.");
+}
+
+export async function setNoteStatus(f: FormData) {
+  const sb = await supabaseServer();
+  await sb.from("note").update({ status: str(f, "status") === "fixed" ? "fixed" : "open" }).eq("id", str(f, "id"));
+  revalidatePath("/");
+}
+
+export async function deleteNote(f: FormData) {
+  const sb = await supabaseServer();
+  await sb.from("note").delete().eq("id", str(f, "id"));
+  revalidatePath("/");
+}
