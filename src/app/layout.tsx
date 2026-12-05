@@ -14,7 +14,7 @@ const sans = localFont({ src: "./fonts/Inter.woff2", variable: "--font-sans", we
 
 export const metadata: Metadata = {
   title: "Onuegbu Lineage",
-  description: "A private, living exhibit of the Onuegbu family and Mum's family.",
+  description: "A private, living exhibit of the Onuegbu family and Mom's family.",
   robots: { index: false, follow: false },
 };
 
