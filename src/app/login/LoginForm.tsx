@@ -40,8 +40,6 @@ export function LoginForm({ expired }: { expired?: boolean }) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <br />
-        <i>take me home.</i>
       </p>
       <div className="gate-act">
        <div className="gate-act-left">
