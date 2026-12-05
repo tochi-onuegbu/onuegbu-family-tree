@@ -42,7 +42,10 @@ export function LoginForm({ expired }: { expired?: boolean }) {
       </p>
       {expired && !state.error && <p className="gate-error">That link has expired or was already used. Ask for a new one.</p>}
       {state.error && <p className="gate-error" role="alert">{state.error}</p>}
-      <p className="gate-hint">Just type. We&apos;ll email you a link that opens straight onto your own frame. No password needed.</p>
+      <p className="gate-hint">
+        This archive is private to the family, so we sign you in by email instead of a password. Use the email you were
+        invited with and we&apos;ll send you a one-time link that opens on your own frame.
+      </p>
       <button className="gate-go" disabled={pending}>
         <span className="gate-go-dot" aria-hidden="true">→</span>
         <span>{pending ? "Sending…" : <>Send my <b>link</b></>}</span>
