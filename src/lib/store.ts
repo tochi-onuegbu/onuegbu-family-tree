@@ -31,6 +31,15 @@ export async function getViewer(): Promise<Viewer | null> {
 }
 
 export const canEditAll = (v: Viewer | null) => v?.role === "owner" || v?.role === "admin";
+
+/** Whose pages this viewer may edit: everyone for admins, else themselves and their children. */
+export function editableIds(v: Viewer | null, data: FamilyData): string[] {
+  if (!v?.role) return [];
+  if (canEditAll(v)) return data.people.map((p) => p.id);
+  if (!v.personId) return [];
+  const kids = data.parentLinks.filter((l) => l.parentId === v.personId).map((l) => l.childId);
+  return [v.personId, ...kids];
+}
 export const canUpload = (v: Viewer | null) => canEditAll(v) || v?.role === "contributor";
 
 const fuzzy = (value: string | null, precision: string | null, qualifier: string | null): FuzzyDate => ({
@@ -62,6 +71,9 @@ export async function getFamily(): Promise<FamilyData> {
     sb.from("historical_era").select("*").order("start_date"),
   ]);
   const memberships = await sb.from("person_lineage").select("*");
+  const lifeEvents = await sb.from("life_event").select("*").order("event_date");
+  const places = await sb.from("place").select("id, name");
+  const placeName = (id: string | null) => (places.data ?? []).find((x) => x.id === id)?.name ?? undefined;
 
   const urls = await signedUrls([
     ...(people.data ?? []).map((p) => p.portrait_path).filter(Boolean),
@@ -76,12 +88,15 @@ export async function getFamily(): Promise<FamilyData> {
         displayName: p.display_name,
         names: (names.data ?? [])
           .filter((n) => n.person_id === p.id)
-          .map((n) => ({ type: n.type as NameType, value: n.value, meaning: n.meaning ?? undefined })),
+          .map((n) => ({ id: n.id, type: n.type as NameType, value: n.value, meaning: n.meaning ?? undefined })),
         birth: fuzzy(p.birth_date, p.birth_precision, p.birth_qualifier),
         death: p.death_date ? fuzzy(p.death_date, p.death_precision, p.death_qualifier) : undefined,
         isLiving: p.is_living,
+        gender: p.gender === "female" || p.gender === "male" ? p.gender : undefined,
         lineageIds: (memberships.data ?? []).filter((m) => m.person_id === p.id).map((m) => m.lineage_id),
         bio: p.bio ?? undefined,
+        birthplace: placeName(p.birthplace_id),
+        hometown: placeName(p.hometown_id),
         portrait: p.portrait_path ? urls.get(p.portrait_path) ?? undefined : undefined,
       }),
     ),
@@ -89,6 +104,7 @@ export async function getFamily(): Promise<FamilyData> {
       id: u.id,
       partnerIds: [u.partner_a, u.partner_b] as [string, string],
       types: u.types,
+      start: u.start_date ? fuzzy(u.start_date, u.start_precision, "on") : undefined,
       order: u.wife_order ?? undefined,
       story: u.story ?? undefined,
     })),
@@ -118,6 +134,14 @@ export async function getFamily(): Promise<FamilyData> {
       body: s.body,
       toldBy: s.told_by ?? undefined,
       personIds: (storyPeople.data ?? []).filter((x) => x.story_id === s.id).map((x) => x.person_id),
+      authorId: s.author ?? undefined,
+    })),
+    lifeEvents: (lifeEvents.data ?? []).map((e) => ({
+      id: e.id,
+      personId: e.person_id,
+      date: fuzzy(e.event_date, e.precision, "on"),
+      title: e.title,
+      note: e.note ?? undefined,
     })),
     eras: (eras.data ?? []).map((e) => ({
       id: e.id,

@@ -1,65 +1,45 @@
-import { canEditAll, canUpload, loadForPage } from "@/lib/store";
-import { approve } from "@/app/actions";
-import { NotInvited } from "@/components/NotInvited";
-import { formatDate } from "@/lib/family";
-import { PhotoForm } from "@/components/UploadForms";
+import { canEditAll, getViewer } from "@/lib/store";
+import { V2Nav } from "@/components/atlas/V2Nav";
+import { Figure } from "@/components/atlas/Figure";
+import "@/components/atlas/atlas.css";
 
 export const dynamic = "force-dynamic";
 
+// Placeholder for the family photo archive. The real gallery comes next.
+const FRAMES = [
+  { w: 3, h: 4, label: "Mum and Dad's wedding", archive: true },
+  { w: 4, h: 3, label: "A family gathering" },
+  { w: 3, h: 4, label: "Grandparents", archive: true },
+  { w: 1, h: 1, label: "Christmas at home" },
+  { w: 4, h: 3, label: "The village", archive: true },
+  { w: 3, h: 4, label: "First day of school" },
+  { w: 4, h: 3, label: "Graduation" },
+  { w: 3, h: 4, label: "An old portrait", archive: true },
+  { w: 1, h: 1, label: "Sunday best" },
+];
+
 export default async function PhotosPage() {
-  const { viewer, data } = await loadForPage();
-  if (!data) return viewer ? <NotInvited email={viewer.email} /> : null;
-  const nameOf = (id: string) => data.people.find((p) => p.id === id)?.displayName.split(" ")[0];
-  const photos = [...data.media].sort((a, b) => b.uploadedAt.localeCompare(a.uploadedAt));
+  const viewer = await getViewer();
   return (
-    <section className="section">
-      <div className="wrap room-grid">
-        <div>
-          <h1>Photo gallery</h1>
-          <p className="section-intro">Every picture the family has added, newest first.</p>
-          {photos.length === 0 ? (
-            <p className="empty">No photos yet. Add the first one.</p>
-          ) : (
-            <div className="gallery">
-              {photos.map((m) => (
-                <figure className="photo-card" key={m.id}>
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.url} alt={m.caption || "Family photo"} />
-                  <figcaption>
-                    {m.caption || "Untitled"}
-                    <div className="who">
-                      {[m.personIds.map(nameOf).filter(Boolean).join(", "), m.date && formatDate(m.date)]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </div>
-                    {m.approved === false && (
-                      <div>
-                        <span className="pending-tag">Waiting for approval</span>
-                        {canEditAll(viewer) && (
-                          <form action={approve} style={{ display: "inline", marginLeft: 8 }}>
-                            <input type="hidden" name="id" value={m.id} />
-                            <button className="linklike" style={{ color: "var(--camwood)", fontSize: "0.85rem" }}>Approve</button>
-                          </form>
-                        )}
-                      </div>
-                    )}
-                  </figcaption>
-                </figure>
-              ))}
-            </div>
-          )}
-        </div>
-        <aside>
-          {canUpload(viewer) ? (
-            <div className="panel">
-              <h3>Add photos</h3>
-              <PhotoForm people={data.people.map((p) => ({ id: p.id, name: p.displayName.split(" ")[0] }))} />
-            </div>
-          ) : (
-            <p className="empty">Ask an admin to make you a contributor to add photos.</p>
-          )}
-        </aside>
+    <div className="v2 v2-page photos">
+      <V2Nav active="photos" signedIn={!!viewer} admin={canEditAll(viewer)} />
+      <header className="photos-head">
+        <div className="eyebrow-t">The archive</div>
+        <h1 className="v2-title">
+          Family <i>photos</i>
+        </h1>
+        <p className="v2-lead">
+          Every family photo will live here: old prints from the village, weddings, birthdays and everyday moments, each one
+          linked to the people in it. Coming soon.
+        </p>
+      </header>
+      <div className="photos-wall">
+        {FRAMES.map((f, i) => (
+          <figure key={i} className="photos-frame" style={{ aspectRatio: `${f.w} / ${f.h}`, animationDelay: `${i * 70}ms` }}>
+            <Figure archive={f.archive} label={f.label} />
+          </figure>
+        ))}
       </div>
-    </section>
+    </div>
   );
 }

@@ -22,6 +22,7 @@ export type NameType =
   | "surname";
 
 export interface PersonName {
+  id?: string;
   type: NameType;
   value: string;
   meaning?: string;
@@ -35,8 +36,11 @@ export interface Person {
   birth: FuzzyDate;
   death?: FuzzyDate;
   isLiving: boolean;
+  /** Only set when the family has said; used for words like Mother or Brother. */
+  gender?: "female" | "male";
   lineageIds: string[];
   hometown?: string;
+  birthplace?: string;
   bio?: string;
   /** Path or URL of the portrait, if one has been set. */
   portrait?: string;
@@ -86,6 +90,17 @@ export interface Story {
   body: string;
   toldBy?: string;
   personIds: string[];
+  /** Account that wrote it; only they can edit or delete it. */
+  authorId?: string;
+}
+
+/** A moment in someone's life chronology, kept by them or their parents. */
+export interface LifeEvent {
+  id: string;
+  personId: string;
+  date: FuzzyDate;
+  title: string;
+  note?: string;
 }
 
 export interface HistoricalEra {
@@ -104,4 +119,5 @@ export interface FamilyData {
   media: Media[];
   stories: Story[];
   eras: HistoricalEra[];
+  lifeEvents?: LifeEvent[];
 }
