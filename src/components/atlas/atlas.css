@@ -291,3 +291,26 @@
   .signin-frame { height: 38vh; min-height: 0; }
   .photos { padding: 90px 16px 40px; }
 }
+
+/* Family members (admins) */
+.members { padding: 120px 70px 80px; }
+.m-list { list-style: none; margin: 0 auto; padding: 0; max-width: 980px; border-top: 1px solid #d9d3c7; }
+.m-row { display: grid; grid-template-columns: 56px 220px 1fr auto; gap: 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid #d9d3c7; }
+.m-thumb { position: relative; width: 56px; height: 70px; border-radius: 4px; overflow: hidden; display: block; }
+.m-who b { display: block; font-family: var(--display); font-weight: 400; font-size: 30px; line-height: 1; }
+.m-who small { display: block; color: var(--mute); font-size: 12.5px; margin-top: 4px; }
+.m-tag { display: inline-block; margin-top: 6px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--mute); }
+.m-tag.on { color: var(--terra); }
+.m-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.m-form input, .m-form select { font: inherit; font-size: 15px; border: 0; border-bottom: 1px solid #c9c4b8; background: transparent; padding: 8px 0; color: var(--ink); outline: none; }
+.m-form input { flex: 1 1 220px; }
+.m-form input:focus { border-color: var(--ink); }
+.m-form .pill { cursor: pointer; }
+.m-msg { font-size: 13px; color: var(--mute); flex-basis: 100%; }
+.m-msg.err { color: var(--terra); }
+.m-remove { font: inherit; font-size: 12.5px; border: 0; background: none; color: var(--mute); cursor: pointer; text-decoration: underline; }
+@media (max-width: 800px) {
+  .members { padding: 90px 16px 40px; }
+  .m-row { grid-template-columns: 48px 1fr; }
+  .m-row > form, .m-row > .m-msg { grid-column: 1 / -1; }
+}

@@ -1,4 +1,4 @@
-import { canUpload, loadForPage } from "@/lib/store";
+import { canEditAll, canUpload, loadForPage } from "@/lib/store";
 import { NotInvited } from "@/components/NotInvited";
 import { Atlas } from "@/components/atlas/Atlas";
 import "@/components/atlas/atlas.css";
@@ -13,5 +13,5 @@ export default async function Home() {
   const youId = viewer?.personId && ids.has(viewer.personId) ? viewer.personId : null;
   const startId = youId ?? (ids.has("tochi") ? "tochi" : data.people[0]?.id);
   if (!startId) return null;
-  return <Atlas data={data} startId={startId} youId={youId} canUpload={canUpload(viewer)} signedIn={!!viewer} />;
+  return <Atlas data={data} startId={startId} youId={youId} canUpload={canUpload(viewer)} signedIn={!!viewer} admin={canEditAll(viewer)} />;
 }

@@ -1,4 +1,4 @@
-import { getViewer } from "@/lib/store";
+import { canEditAll, getViewer } from "@/lib/store";
 import { V2Nav } from "@/components/atlas/V2Nav";
 import { Figure } from "@/components/atlas/Figure";
 import "@/components/atlas/atlas.css";
@@ -22,7 +22,7 @@ export default async function PhotosPage() {
   const viewer = await getViewer();
   return (
     <div className="v2 v2-page photos">
-      <V2Nav active="photos" signedIn={!!viewer} />
+      <V2Nav active="photos" signedIn={!!viewer} admin={canEditAll(viewer)} />
       <header className="photos-head">
         <div className="eyebrow-t">The archive</div>
         <h1 className="v2-title">

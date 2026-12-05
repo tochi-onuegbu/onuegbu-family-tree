@@ -32,9 +32,10 @@ interface Props {
   youId: string | null;
   canUpload: boolean;
   signedIn: boolean;
+  admin?: boolean;
 }
 
-export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
+export function Atlas({ data, startId, youId, canUpload, signedIn, admin }: Props) {
   const [focusId, setFocusId] = useState(startId);
   const [hovered, setHovered] = useState<string | null>(null);
   // The wall is always laid out around the starting person; focusId is
@@ -373,7 +374,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
         />
       </div>
 
-      <V2Nav active="lineage" signedIn={signedIn} />
+      <V2Nav active="lineage" signedIn={signedIn} admin={admin} />
 
     </div>
   );
