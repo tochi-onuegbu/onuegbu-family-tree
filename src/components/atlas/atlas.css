@@ -421,8 +421,8 @@
 .gate-line label { cursor: text; }
 .gate-line i { font-style: italic; }
 .gate-input {
-  font: inherit; font-style: italic; color: var(--orange); background: none; border: 0; outline: none; border-radius: 0;
-  border-bottom: 3px solid var(--navy); padding: 0; width: 100%; caret-color: var(--orange);
+  font: inherit; font-style: italic; color: var(--navy); background: none; border: 0; outline: none; border-radius: 0;
+  border-bottom: 3px solid var(--navy); padding: 0; width: 100%; caret-color: var(--navy);
   transition: border-color .2s;
 }
 .gate-input::placeholder { color: #c4bfb3; }
@@ -447,11 +447,6 @@
   position: relative; width: 52px; height: 52px; border-radius: 50%; background: rgba(255,255,255,.14); color: #fff; font-size: 20px;
   display: flex; align-items: center; justify-content: center; transition: background .3s, transform .3s;
 }
-.gate-go.ready .gate-go-dot { background: var(--orange); }
-.gate-go.ready .gate-go-dot::after {
-  content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 2px solid rgba(224,87,31,.45);
-  animation: gate-ping 1.6s ease-out infinite;
-}
 @keyframes gate-ping { from { transform: scale(.9); opacity: 1; } to { transform: scale(1.25); opacity: 0; } }
 .gate-go:hover .gate-go-dot { transform: translateX(4px); }
 .gate-go:disabled { cursor: default; transform: none; }
@@ -474,7 +469,6 @@
   .gate-enter { display: none; }
   .gate-mark { bottom: 30px; font-size: 26px; }
 }
-@media (prefers-reduced-motion: reduce) { .gate-go.ready .gate-go-dot::after { animation: none; } }
 /* While reading a story the menu steps aside so it never sits on the text. */
 .atlas .atlas-nav { transition: opacity .3s, transform .3s; }
 .atlas[data-reading] .atlas-nav { opacity: 0; pointer-events: none; transform: translate(-50%, -12px); }

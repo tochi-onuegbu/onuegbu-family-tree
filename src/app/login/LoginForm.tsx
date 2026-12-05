@@ -6,7 +6,6 @@ import { sendMagicLink } from "./actions";
 export function LoginForm({ expired }: { expired?: boolean }) {
   const [state, action, pending] = useActionState(sendMagicLink, {});
   const [email, setEmail] = useState("");
-  const ready = /^\S+@\S+\.\S{2,}$/.test(email.trim());
   if (state.sent) {
     return (
       <div className="gate-body" role="status">
@@ -46,11 +45,10 @@ export function LoginForm({ expired }: { expired?: boolean }) {
       </p>
       <div className="gate-act">
        <div className="gate-act-left">
-        <button className={`gate-go${ready ? " ready" : ""}`} disabled={pending}>
+        <button className="gate-go" disabled={pending}>
           {pending ? "Sending your link…" : "Send my link"}
           <span className="gate-go-dot" aria-hidden="true">{pending ? <span className="gate-spin" /> : "→"}</span>
         </button>
-        {ready && !pending && <span className="gate-enter">or press Enter</span>}
        </div>
        <p className="gate-hint">
          No password needed. Use the email you were invited with and we&apos;ll send you a one-time sign-in link.
