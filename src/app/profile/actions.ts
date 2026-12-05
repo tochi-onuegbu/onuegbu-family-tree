@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getViewer } from "@/lib/store";
+import { addPhoto, getViewer, setPortrait } from "@/lib/store";
 import { supabaseServer } from "@/lib/supabase/server";
 
 // Profile edits. The database's row-level security decides who may change
@@ -111,4 +111,55 @@ export async function deleteStory(f: FormData) {
   const sb = await supabaseServer();
   await sb.from("story").delete().eq("id", str(f, "id"));
   revalidatePath("/");
+}
+
+/**
+ * Everything on the "Edit your page" form in one go: about text, names
+ * (added, changed or removed) and, if chosen, a new profile picture.
+ */
+export async function saveProfile(_: EditState, f: FormData): Promise<EditState> {
+  const personId = str(f, "personId");
+  const sb = await supabaseServer();
+  const { data: ok, error } = await sb.from("person").update({ bio: str(f, "bio") || null }).eq("id", personId).select("id");
+  if (error || !ok?.length) return fail(error);
+
+  const rows = Number(str(f, "nameRows") || 0);
+  for (let i = 0; i < rows; i++) {
+    const id = str(f, `name.${i}.id`);
+    const type = str(f, `name.${i}.type`);
+    const value = str(f, `name.${i}.value`);
+    const meaning = str(f, `name.${i}.meaning`) || null;
+    const remove = str(f, `name.${i}.remove`) === "1";
+    if (id && (remove || !value)) {
+      await sb.from("person_name").delete().eq("id", id);
+    } else if (value && NAME_TYPES.includes(type)) {
+      const row = { person_id: personId, type, value, meaning };
+      const { error: e } = id
+        ? await sb.from("person_name").update(row).eq("id", id)
+        : await sb.from("person_name").insert(row);
+      if (e) return fail(e);
+    }
+  }
+
+  const pic = f.get("portrait");
+  if (pic instanceof File && pic.size > 0) {
+    try {
+      await setPortrait(personId, pic);
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+  }
+  return done("Saved.");
+}
+
+/** Photos of a person, added from the bottom of their page. No captions here. */
+export async function addPersonPhotos(_: EditState, f: FormData): Promise<EditState> {
+  const files = f.getAll("files").filter((x): x is File => x instanceof File && x.size > 0);
+  if (files.length === 0) return { error: "Choose at least one photo." };
+  try {
+    for (const file of files) await addPhoto({ file, caption: "", personIds: [str(f, "personId")] });
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  return done(files.length === 1 ? "Photo added." : `${files.length} photos added.`);
 }

@@ -3,12 +3,11 @@
 import { useActionState, useEffect, useState } from "react";
 import type { LifeEvent, NameType, PersonName } from "@/lib/types";
 import {
+  addPersonPhotos,
   deleteLifeEvent,
-  deleteName,
   deleteStory,
-  saveBio,
   saveLifeEvent,
-  saveName,
+  saveProfile,
   saveStory,
   type EditState,
 } from "@/app/profile/actions";
@@ -33,20 +32,64 @@ function Msg({ state }: { state: EditState }) {
   return null;
 }
 
-export function BioForm({ personId, bio }: { personId: string; bio?: string }) {
-  const { state, run, pending } = useForm(saveBio);
+// ---- "Edit your page": one form, one Save ---------------------------------
+// The fields live in different parts of the page (picture and about at the
+// top, names in chapter one) and all point at one form by id, saved from a
+// bar pinned to the bottom of the screen.
+
+export function ProfileSaveBar({ formId, personId, label, onClose }: { formId: string; personId: string; label: string; onClose: () => void }) {
+  const { state, run, pending } = useForm(saveProfile, onClose);
   return (
-    <form action={run} className="e-form e-bio">
-      <input type="hidden" name="personId" value={personId} />
-      <label>
-        <span>About</span>
-        <textarea name="bio" defaultValue={bio} rows={2} maxLength={500} placeholder="Where you live, what you do, what you love" />
-      </label>
-      <div className="e-actions">
-        <button className="pill dark" disabled={pending}>{pending ? "Saving…" : "Save"}</button>
+    <>
+      <form id={formId} action={run} encType="multipart/form-data">
+        <input type="hidden" name="personId" value={personId} />
+      </form>
+      <div className="e-bar" role="region" aria-label="Save your changes">
+        <span className="e-bar-label">
+          Editing <b>{label}</b>
+        </span>
         <Msg state={state} />
+        <button type="button" className="pill light" onClick={onClose} disabled={pending}>Cancel</button>
+        <button type="submit" form={formId} className="pill dark" disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>
       </div>
-    </form>
+    </>
+  );
+}
+
+export function PortraitField({ formId, children }: { formId: string; children: React.ReactNode }) {
+  const [preview, setPreview] = useState<string | null>(null);
+  return (
+    <label className="e-portrait">
+      <span className="e-portrait-img">
+        {preview ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={preview} alt="New profile picture" />
+        ) : (
+          children
+        )}
+      </span>
+      <span className="pill light">{preview ? "Picture chosen ✓" : "Change profile picture"}</span>
+      <input
+        type="file"
+        name="portrait"
+        accept="image/jpeg,image/png,image/webp"
+        form={formId}
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          setPreview(f ? URL.createObjectURL(f) : null);
+        }}
+      />
+    </label>
+  );
+}
+
+export function BioField({ formId, bio }: { formId: string; bio?: string }) {
+  return (
+    <label className="e-field e-bio">
+      <span>About</span>
+      <textarea name="bio" form={formId} defaultValue={bio} rows={2} maxLength={500} placeholder="Where you live, what you do, what you love" />
+    </label>
   );
 }
 
@@ -60,30 +103,55 @@ const TYPES: [NameType, string][] = [
   ["married_surname", "Married name"],
 ];
 
-export function NameForm({ personId, name, onDone }: { personId: string; name?: PersonName; onDone?: () => void }) {
-  const { state, run, pending } = useForm(saveName, onDone);
+export function NamesField({ formId, names }: { formId: string; names: PersonName[] }) {
+  const [rows, setRows] = useState(() => names.map((n) => ({ ...n, removed: false })));
   return (
-    <div className="e-row">
-      <form action={run} className="e-form e-inline">
-        <input type="hidden" name="personId" value={personId} />
-        {name?.id && <input type="hidden" name="id" value={name.id} />}
-        <select name="type" defaultValue={name?.type ?? "native"} aria-label="Kind of name">
-          {TYPES.map(([v, l]) => (
-            <option key={v} value={v}>{l}</option>
-          ))}
-        </select>
-        <input name="value" defaultValue={name?.value} placeholder="Name" aria-label="Name" required />
-        <input name="meaning" defaultValue={name?.meaning} placeholder="What it means, who gave it" aria-label="Meaning" />
-        <button className="pill dark" disabled={pending}>{pending ? "…" : name ? "Save" : "Add"}</button>
-        <Msg state={state} />
-      </form>
-      {name?.id && (
-        <form action={deleteName}>
-          <input type="hidden" name="id" value={name.id} />
-          <button className="e-link" aria-label={`Remove ${name.value}`}>Remove</button>
-        </form>
-      )}
+    <div className="e-names">
+      <input type="hidden" name="nameRows" value={rows.length} form={formId} />
+      {rows.map((n, i) => (
+        <div className={`e-name${n.removed ? " removed" : ""}`} key={i}>
+          <input type="hidden" name={`name.${i}.id`} value={n.id ?? ""} form={formId} />
+          <input type="hidden" name={`name.${i}.remove`} value={n.removed ? "1" : "0"} form={formId} />
+          <select name={`name.${i}.type`} defaultValue={n.type} form={formId} aria-label="Kind of name" disabled={n.removed}>
+            {TYPES.map(([v, l]) => (
+              <option key={v} value={v}>{l}</option>
+            ))}
+          </select>
+          <input name={`name.${i}.value`} defaultValue={n.value} placeholder="Name" form={formId} aria-label="Name" disabled={n.removed} />
+          <input name={`name.${i}.meaning`} defaultValue={n.meaning} placeholder="What it means, who gave it" form={formId} aria-label="Meaning" disabled={n.removed} />
+          <button
+            type="button"
+            className="e-x"
+            aria-label={n.removed ? "Keep this name" : "Remove this name"}
+            title={n.removed ? "Undo" : "Remove"}
+            onClick={() => setRows((r) => r.map((x, k) => (k === i ? { ...x, removed: !x.removed } : x)))}
+          >
+            {n.removed ? "↺" : "×"}
+          </button>
+        </div>
+      ))}
+      <button type="button" className="e-link e-plus" onClick={() => setRows((r) => [...r, { type: "native", value: "", removed: false }])}>
+        + Add another name
+      </button>
     </div>
+  );
+}
+
+// ---- Photos of a person ----------------------------------------------------
+
+export function PhotoUploader({ personId, name }: { personId: string; name: string }) {
+  const [count, setCount] = useState(0);
+  const { state, run, pending } = useForm(addPersonPhotos, () => setCount(0));
+  return (
+    <form action={run} className="e-upload">
+      <input type="hidden" name="personId" value={personId} />
+      <label className="pill light">
+        {count ? `${count} photo${count > 1 ? "s" : ""} chosen` : `Choose photos of ${name}`}
+        <input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden onChange={(e) => setCount(e.target.files?.length ?? 0)} />
+      </label>
+      {count > 0 && <button className="pill dark" disabled={pending}>{pending ? "Uploading…" : "Upload"}</button>}
+      <Msg state={state} />
+    </form>
   );
 }
 
@@ -164,9 +232,4 @@ export function RemoveStory({ id }: { id: string }) {
       <button className="e-link">Delete</button>
     </form>
   );
-}
-
-/** Toggle helper for "Add" buttons that open a form. */
-export function useOpen() {
-  return useState<string | null>(null);
 }
