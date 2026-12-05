@@ -421,7 +421,7 @@
 .gate-line label { cursor: text; }
 .gate-line i { font-style: italic; }
 .gate-input {
-  font: inherit; font-style: italic; color: var(--navy); background: none; border: 0; outline: none; border-radius: 0;
+  font: inherit; font-style: italic; color: #5d6f93; background: none; border: 0; outline: none; border-radius: 0;
   border-bottom: 3px solid var(--navy); padding: 0; width: 100%; caret-color: var(--navy);
   transition: border-color .2s;
 }
