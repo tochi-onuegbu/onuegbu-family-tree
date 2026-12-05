@@ -1,4 +1,4 @@
-import { signOut } from "@/app/(site)/login/actions";
+import { signOut } from "@/app/login/actions";
 
 export function NotInvited({ email }: { email: string }) {
   return (

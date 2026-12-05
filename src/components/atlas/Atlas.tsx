@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FamilyData, Person } from "@/lib/types";
 import { formatDate, parentsOf } from "@/lib/family";
@@ -8,6 +7,7 @@ import { CARD_H, CARD_W, layoutAtlas, type Placed } from "./layout";
 import { assignPalettes, Figure } from "./Figure";
 import { PersonDetail } from "./PersonDetail";
 import { Links } from "./Links";
+import { V2Nav } from "./V2Nav";
 import { ageOf, first, igboWord } from "./util";
 
 const surname = (p: Person) => p.names.find((n) => n.type === "surname" || n.type === "married_surname")?.value;
@@ -293,11 +293,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
         </div>
       </div>
 
-      <nav className="atlas-nav" aria-label="More">
-        <Link href="/timeline">Timeline</Link>
-        <Link href="/photos">Photos</Link>
-        {signedIn ? youId && <Link href={`/people/${youId}`}>My page</Link> : <Link href="/login">Sign in</Link>}
-      </nav>
+      <V2Nav active="lineage" signedIn={signedIn} />
 
       {open && (
         <PersonDetail

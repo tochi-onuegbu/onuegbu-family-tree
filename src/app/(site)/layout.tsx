@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { UliBand } from "@/components/Uli";
 import { getViewer, isPublicPreview } from "@/lib/store";
-import { signOut } from "./login/actions";
+import { signOut } from "@/app/login/actions";
 
 export default async function SiteLayout({ children }: { children: React.ReactNode }) {
   const viewer = await getViewer();
