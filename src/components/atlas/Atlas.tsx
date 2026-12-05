@@ -38,6 +38,21 @@ interface Props {
   member?: { userId: string; name: string } | null;
 }
 
+// A slow, eased scroll (the browser's own "smooth" is quick and uneven, esp. in Safari).
+function glide(el: HTMLElement, to: number, ms: number) {
+  const from = el.scrollTop;
+  const d = to - from;
+  if (Math.abs(d) < 2) return;
+  const t0 = performance.now();
+  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / ms);
+    el.scrollTop = from + d * ease(t);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editable = [], member = null }: Props) {
   const [focusId, setFocusId] = useState(startId);
   const [hovered, setHovered] = useState<string | null>(null);
@@ -112,6 +127,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
         world.style.setProperty("--inv", String(1 / s));
         root.style.setProperty("--z", c.z.toFixed(4));
         root.dataset.mode = c.z < 0.08 ? "hero" : c.z > 0.85 ? "atlas" : "travel";
+        { const sc = scrollRef.current; root.style.setProperty("--read", sc ? Math.min(1, sc.scrollTop / Math.max(1, sc.clientHeight)).toFixed(3) : "0"); }
         if ((scrollRef.current?.scrollTop ?? 0) > 0) root.dataset.reading = "";
         else delete root.dataset.reading;
 
@@ -269,13 +285,13 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
   const goFamily = () => {
     const sc = scrollRef.current;
     if (sc && sc.scrollTop > 10) {
-      sc.scrollTo({ top: 0, behavior: "smooth" });
-      setTimeout(() => zoomTo(1), 450);
+      glide(sc, 0, 900);
+      setTimeout(() => zoomTo(1), 700);
     } else zoomTo(1);
   };
   const readOn = () => {
     const sc = scrollRef.current;
-    sc?.scrollTo({ top: sc.clientHeight - 30, behavior: "smooth" });
+    if (sc) glide(sc, sc.clientHeight - 30, 1300);
   };
 
   return (

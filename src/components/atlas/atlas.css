@@ -127,7 +127,10 @@
 .hero-media { position: absolute; inset: 0; animation: hero-in 1s cubic-bezier(.2,.8,.2,1); }
 .hero-media .fig-shape { height: 92%; }
 .hero-shade { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 30%, transparent 30%, rgba(40,15,5,.38) 100%); }
-.hero-content { position: absolute; inset: 0; color: #fff; opacity: clamp(0, calc(1 - var(--z) * 6), 1); }
+.hero-content { position: absolute; inset: 0; color: #fff; opacity: clamp(0, calc(1 - var(--z) * 6 - var(--read, 0) * 1.8), 1); transform: translateY(calc(var(--read, 0) * -60px)); }
+/* As the story rises, the portrait drifts down and settles back: a slow parallax, not a jump. */
+.atlas[data-reading] .hero-media { transform: translateY(calc(var(--read, 0) * 28%)) scale(calc(1 + var(--read, 0) * .06)); }
+.story .s-intro { opacity: clamp(0, calc(var(--read, 1) * 1.6 - .2), 1); transform: translateY(calc((1 - var(--read, 1)) * 70px)); }
 .atlas:not([data-mode="hero"]) .hero-content { pointer-events: none; }
 .hero-mark { position: absolute; bottom: 34px; font-family: var(--display); font-size: clamp(30px, 3.2vw, 46px); line-height: 1; }
 .hero-mark.left { left: 38px; }
