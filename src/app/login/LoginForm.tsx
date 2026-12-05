@@ -3,33 +3,50 @@
 import { useActionState } from "react";
 import { sendMagicLink } from "./actions";
 
-export function LoginForm() {
+export function LoginForm({ expired }: { expired?: boolean }) {
   const [state, action, pending] = useActionState(sendMagicLink, {});
   if (state.sent) {
     return (
-      <p className="gate-sent" role="status">
-        Your ticket is on its way. Check <b>{state.sent}</b> and open the link on this device.
-      </p>
+      <div className="gate-body" role="status">
+        <p className="gate-line">
+          Check your email.
+          <br />
+          <i>We&apos;re waiting for you.</i>
+        </p>
+        <p className="gate-hint">
+          We sent a link to <b>{state.sent}</b>. Open it on this device and it takes you straight to your own frame.
+        </p>
+      </div>
     );
   }
   return (
-    <>
-      <form action={action} className="gate-form">
-        <label htmlFor="gate-email">Your email</label>
+    <form action={action} className="gate-body">
+      <p className="gate-line">
+        <label htmlFor="gate-email">Nnọọ. My email is</label>
+        <br />
         <input
           id="gate-email"
+          className="gate-input"
           type="text"
           inputMode="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
           name="email"
           required
+          autoFocus
           placeholder="you@email.com"
         />
-        <button disabled={pending}>
-          {pending ? "Sending…" : "Email me my ticket →"}
-        </button>
-      </form>
+        <br />
+        <i>take me home.</i>
+      </p>
+      {expired && !state.error && <p className="gate-error">That link has expired or was already used. Ask for a new one.</p>}
       {state.error && <p className="gate-error" role="alert">{state.error}</p>}
-    </>
+      <p className="gate-hint">Just type. We&apos;ll email you a link that opens straight onto your own frame. No password needed.</p>
+      <button className="gate-go" disabled={pending}>
+        <span className="gate-go-dot" aria-hidden="true">→</span>
+        <span>{pending ? "Sending…" : <>Send my <b>link</b></>}</span>
+      </button>
+    </form>
   );
 }

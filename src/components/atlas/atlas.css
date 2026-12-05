@@ -401,57 +401,52 @@
   .e-bar .e-msg { flex: 1; }
 }
 
-/* Sign-in: an admission ticket to the family archive, on flat tomato. */
+/* Sign-in: one flat frame, a sentence you finish with your email. */
 .gate {
   --display: var(--font-display), "Times New Roman", serif; --text: var(--font-sans), system-ui, sans-serif;
-  --tomato: #d9442b; --char: #1a0f0a; --paper: #f2efe8;
-  position: relative; min-height: 100svh; overflow: hidden; background: var(--tomato); color: var(--char);
-  font-family: var(--text); display: flex; align-items: center; justify-content: space-between; gap: 40px;
-  padding: 40px clamp(24px, 4.5vw, 64px) 90px;
+  --gate: #1e2f55; --paper: #f2efe8; --ink: #0c1a2b; --terra: #b2401a;
+  min-height: 100svh; background: var(--paper); padding: 22px; font-family: var(--text); display: flex;
 }
-.gate-hello {
-  margin: 0; font-family: var(--display); font-weight: 400; font-size: clamp(90px, 16.3vw, 260px); line-height: .9; letter-spacing: -.01em;
-  animation: fade .8s both;
+.gate-frame {
+  position: relative; flex: 1; border-radius: 10px; overflow: hidden; background: var(--gate); color: #fff;
+  min-height: calc(100svh - 44px); display: flex; flex-direction: column; justify-content: center;
+  padding: 90px clamp(28px, 6.5vw, 96px) 150px;
 }
-.gate-hello i { color: var(--paper); }
-.gate-foot { position: absolute; left: clamp(24px, 4.5vw, 64px); bottom: 36px; font-size: 14px; margin: 0; }
-.ticket {
-  position: relative; flex: none; width: min(430px, 100%); background: var(--paper); border-radius: 10px; padding: 34px 36px 28px;
-  box-shadow: 0 30px 60px rgba(60,10,0,.3); transform: rotate(-3deg); transition: transform .5s cubic-bezier(.2,.8,.2,1);
-  animation: ticket-in .9s .15s cubic-bezier(.2,.8,.2,1) both;
+.gate-eyebrow { position: absolute; top: 40px; left: 0; right: 0; text-align: center; font-size: 12px; letter-spacing: .28em; text-transform: uppercase; opacity: .8; }
+.gate-body { margin: 0; animation: fade .8s both; }
+.gate-line { margin: 0; font-family: var(--display); font-size: clamp(54px, 7.4vw, 112px); line-height: 1.06; }
+.gate-line label { cursor: text; }
+.gate-line i { font-style: italic; }
+.gate-input {
+  font: inherit; font-style: italic; color: #fff; background: none; border: 0; outline: none; border-radius: 0;
+  border-bottom: 3px solid rgba(255,255,255,.55); padding: 0 4px; width: min(100%, 8.6em); caret-color: #fff;
+  transition: border-color .2s;
 }
-.ticket:hover, .ticket:focus-within { transform: rotate(0deg) translateY(-4px); }
-@keyframes ticket-in { from { opacity: 0; transform: translateY(60px) rotate(6deg); } }
-.ticket::before, .ticket::after { content: ""; position: absolute; top: 132px; width: 28px; height: 28px; border-radius: 50%; background: var(--tomato); }
-.ticket::before { left: -14px; } .ticket::after { right: -14px; }
-.ticket-kicker { font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--tomato); }
-.ticket-title { font-family: var(--display); font-weight: 400; font-size: 44px; line-height: 1; margin: 8px 0 26px; }
-.ticket-tear { border-top: 2px dashed #cbbfae; margin: 0 -36px 24px; }
-.gate-form label { display: block; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: #7c8794; }
-.gate-form input {
-  width: 100%; font: inherit; font-size: 19px; color: var(--char); background: none; border: 0; border-bottom: 1.5px solid var(--char);
-  padding: 10px 0; margin: 6px 0 24px; outline: none; border-radius: 0;
+.gate-input::placeholder { color: rgba(255,255,255,.35); }
+.gate-input:focus { border-bottom-color: #fff; }
+.gate-hint { margin: 34px 0 0; font-size: 15px; line-height: 1.5; opacity: .85; max-width: 520px; }
+.gate-hint b { font-weight: 600; }
+.gate-error { margin: 22px 0 0; font-size: 14px; color: #ffd2c4; }
+.gate-go {
+  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 250px; height: 96px; border: 0;
+  border-radius: 125px 125px 0 0; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding-top: 14px;
 }
-.gate-form input::placeholder { color: #9aa3ad; }
-.gate-form input:focus { border-bottom-color: var(--tomato); }
-.gate-form button {
-  width: 100%; border: 0; cursor: pointer; background: var(--char); color: #fff; border-radius: 40px; padding: 15px; font: inherit; font-size: 15px;
-  transition: background .2s;
+.gate-go b { font-weight: 600; }
+.gate-go-dot {
+  width: 48px; height: 48px; border-radius: 50%; background: var(--terra); color: #fff; font-size: 18px;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px rgba(178,64,26,.18); transition: transform .25s;
 }
-.gate-form button:hover { background: var(--tomato); }
-.gate-form button:disabled { opacity: .6; cursor: default; }
-.ticket-meta { display: flex; justify-content: space-between; margin-top: 18px; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #7c8794; }
-.gate-sent { font-size: 16px; line-height: 1.5; margin: 0; }
-.gate-sent b { color: var(--tomato); }
-.gate-error { color: #b42318; font-size: 13.5px; margin: 0 0 14px; }
-@media (max-width: 900px) {
-  .gate { flex-direction: column; align-items: flex-start; justify-content: center; padding-top: 56px; gap: 34px; }
-  .gate-hello { font-size: clamp(76px, 22vw, 150px); }
-  .ticket { align-self: center; padding: 28px 26px 24px; }
-  .ticket::before, .ticket::after { top: 118px; }
-  .ticket-tear { margin: 0 -26px 22px; }
-  .ticket-title { font-size: 36px; }
-  .gate-foot { position: static; font-size: 13px; }
+.gate-go:hover .gate-go-dot { transform: translateX(4px); }
+.gate-go:disabled { cursor: default; opacity: .8; }
+.gate-mark { position: absolute; bottom: 34px; font-family: var(--display); font-size: clamp(30px, 3.2vw, 46px); line-height: 1; }
+.gate-mark.left { left: 40px; } .gate-mark.right { right: 40px; }
+@media (max-width: 700px) {
+  .gate { padding: 10px; }
+  .gate-frame { min-height: calc(100svh - 20px); padding: 80px 24px 170px; }
+  .gate-line { font-size: clamp(44px, 13vw, 64px); }
+  .gate-input { width: 100%; font-size: .62em; }
+  .gate-mark { bottom: 110px; font-size: 26px; } .gate-mark.left { left: 24px; } .gate-mark.right { right: 24px; }
 }
 /* While reading a story the menu steps aside so it never sits on the text. */
 .atlas .atlas-nav { transition: opacity .3s, transform .3s; }
