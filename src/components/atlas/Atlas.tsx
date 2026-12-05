@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FamilyData, Person } from "@/lib/types";
-import { formatDate, parentsOf } from "@/lib/family";
+import { parentsOf } from "@/lib/family";
 import { CARD_H, CARD_W, layoutAtlas, type Placed } from "./layout";
 import { assignPalettes, Figure } from "./Figure";
 import { PersonStory } from "./PersonStory";
@@ -389,7 +389,6 @@ function Card({
     >
       <button className="card-frame" style={{ height: CARD_H }} onClick={onOpen} aria-label={`Open ${person.displayName}`}>
         <Figure person={person} archive={node.gen <= -2} />
-        <span className="card-plus" aria-hidden>+</span>
       </button>
       <div className="card-label">
         <b>{first(person)}</b> {rel && <span>· {rel}</span>}
@@ -397,7 +396,7 @@ function Card({
       <div className={`card-info ${node.x < 0 ? "to-left" : "to-right"}`} aria-hidden={!hovered}>
         <div className="ci-name">{person.displayName.split(" ").slice(0, 2).join(" ")}</div>
         <div className="ci-meta">
-          {[rel, igbo, person.birth.precision === "exact" ? `born ${formatDate(person.birth).replace(/ \d{4}$/, "")}` : ""]
+          {[rel, igbo]
             .filter(Boolean)
             .join(" · ")}
         </div>

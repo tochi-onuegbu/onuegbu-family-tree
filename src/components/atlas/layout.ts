@@ -2,8 +2,8 @@ import type { FamilyData, Person } from "@/lib/types";
 import { childrenOf, parentsOf, partnersOf, sortByAge } from "@/lib/family";
 
 // Places everyone connected to the focus person on a flat "gallery wall":
-// older generations above, younger below, Mum's side to the left and Dad's
-// side (the shared surname) to the right. No lines are drawn; the position
+// older generations above, younger below, Dad's side (the shared surname)
+// to the left and Mum's side to the right. No lines are drawn; the position
 // itself tells you how people are related.
 
 export const CARD_W = 200;
@@ -16,7 +16,7 @@ export interface Placed {
   x: number; // card centre, world units
   y: number;
   gen: number;
-  side: number; // -1 left (Mum's side), 1 right (Dad's side), 0 centre
+  side: number; // -1 left (Dad's side), 1 right (Mum's side), 0 centre
   rel: string;
 }
 
@@ -53,12 +53,12 @@ export function layoutAtlas(data: FamilyData, focusId: string): AtlasLayout {
     const g = gen.get(id)!;
     const s = side.get(id)!;
     const parents = parentsOf(data, id);
-    // Order parents: the one sharing the child's surname goes right.
+    // Order parents: the one sharing the child's surname goes left.
     const childSurname = byId.get(id) ? surname(byId.get(id)!) : undefined;
     const ordered = [...parents].sort((a, b) => {
       const sa = surname(a) && surname(a) === childSurname ? 1 : 0;
       const sb = surname(b) && surname(b) === childSurname ? 1 : 0;
-      return sa - sb || a.id.localeCompare(b.id);
+      return sb - sa || a.id.localeCompare(b.id);
     });
     ordered.forEach((p, i) => {
       if (gen.has(p.id)) return;

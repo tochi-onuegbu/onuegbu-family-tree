@@ -53,12 +53,6 @@
 .world[data-hovering] .card:not(.hovered) .card-frame { opacity: .55; }
 .world[data-hovering] .card.elder:not(.hovered) .card-frame { filter: grayscale(1) sepia(.25) contrast(.9); }
 .card.elder .card-frame { opacity: .7; }
-.card-plus {
-  position: absolute; right: -13px; top: -13px; width: 28px; height: 28px; border-radius: 50%; background: #fff;
-  color: var(--ink); display: grid; place-items: center; font-size: 17px; box-shadow: 0 2px 12px rgba(0,0,0,.15);
-  transform: scale(var(--inv)); transition: background .3s, color .3s;
-}
-.card.hovered .card-plus { background: var(--terra); color: #fff; }
 .card-label {
   margin-top: 14px; font-size: max(13px, calc(12px * var(--inv))); white-space: nowrap; color: var(--ink);
   transform-origin: 0 0;
