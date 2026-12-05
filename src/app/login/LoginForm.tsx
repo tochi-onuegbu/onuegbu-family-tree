@@ -1,10 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { sendMagicLink } from "./actions";
 
 export function LoginForm({ expired }: { expired?: boolean }) {
   const [state, action, pending] = useActionState(sendMagicLink, {});
+  const [email, setEmail] = useState("");
+  const ready = /^\S+@\S+\.\S{2,}$/.test(email.trim());
   if (state.sent) {
     return (
       <div className="gate-body" role="status">
@@ -36,14 +38,19 @@ export function LoginForm({ expired }: { expired?: boolean }) {
           required
           autoFocus
           placeholder="you@email.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
         />
         <br />
         <i>take me home.</i>
       </p>
-      <button className="gate-go" disabled={pending}>
-        {pending ? "Sending…" : "Send my link"}
-        <span className="gate-go-dot" aria-hidden="true">→</span>
-      </button>
+      <div>
+        <button className={`gate-go${ready ? " ready" : ""}`} disabled={pending}>
+          {pending ? "Sending your link…" : "Send my link"}
+          <span className="gate-go-dot" aria-hidden="true">{pending ? <span className="gate-spin" /> : "→"}</span>
+        </button>
+        {ready && !pending && <span className="gate-enter">or press Enter</span>}
+      </div>
       {expired && !state.error && <p className="gate-error">That link has expired or was already used. Enter your email to get a fresh one.</p>}
       {state.error && <p className="gate-error" role="alert">{state.error}</p>}
       <p className="gate-hint">
