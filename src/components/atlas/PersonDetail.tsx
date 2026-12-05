@@ -132,7 +132,7 @@ export function PersonDetail({ data, layout, personId, origin, youId, canUpload,
   if (born) events.push({ year: born, label: `${name} is born`, detail: [formatDate(person.birth), person.birthplace && `in ${person.birthplace}`].filter(Boolean).join(" "), kind: "life" });
   for (const p of partners) {
     const u = data.unions.find((x) => x.partnerIds.includes(p.id) && x.partnerIds.includes(person.id));
-    if (u?.start?.value) events.push({ year: Number(u.start.value.slice(0, 4)), label: `Marries ${first(p)}`, kind: "life" });
+    if (u?.start?.value) events.push({ year: Number(u.start.value.slice(0, 4)), label: `Marries ${first(p)}`, detail: formatDate(u.start), kind: "life" });
   }
   for (const k of kids) {
     const y = birthYear(k);

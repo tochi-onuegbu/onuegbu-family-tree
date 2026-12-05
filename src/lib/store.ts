@@ -94,6 +94,7 @@ export async function getFamily(): Promise<FamilyData> {
       id: u.id,
       partnerIds: [u.partner_a, u.partner_b] as [string, string],
       types: u.types,
+      start: u.start_date ? fuzzy(u.start_date, u.start_precision, "on") : undefined,
       order: u.wife_order ?? undefined,
       story: u.story ?? undefined,
     })),
