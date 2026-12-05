@@ -45,7 +45,7 @@
 }
 .card-frame > .fig-ph, .card-frame > .fig-img { border-radius: 4px; overflow: hidden; }
 .card-frame > .fig-img { position: absolute; inset: 0; }
-.card.focus .card-frame { outline: 2px solid var(--ink); outline-offset: 8px; }
+.card.focus .card-frame { outline: 2px solid var(--ink); outline-offset: 5px; }
 .card.hovered .card-frame {
   transform: perspective(900px) translateY(-12px) scale(1.06) rotateX(var(--rx)) rotateY(var(--ry));
   box-shadow: 0 40px 70px -20px rgba(12, 26, 43, .4);
