@@ -216,7 +216,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]")) return;
       if (reading()) {
-        if (e.key === "Escape") goFamily();
+        if (e.key === "Escape") goFamily(true);
         return;
       }
       const c = cam.current;
@@ -282,8 +282,20 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
     scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   };
   // Back out to the whole family, rolling the story away first.
-  const goFamily = () => {
+  const goFamily = (fromBottom?: unknown) => {
     const sc = scrollRef.current;
+    const root = rootRef.current;
+    // Deep in the story (the button at the bottom): don't roll all the way
+    // back up. Fade the page away and pull straight out to the family.
+    if (fromBottom === true && sc && root && sc.scrollTop > sc.clientHeight) {
+      root.dataset.leaving = "";
+      setTimeout(() => {
+        sc.scrollTop = 0;
+        zoomTo(1);
+        setTimeout(() => delete root.dataset.leaving, 650);
+      }, 320);
+      return;
+    }
     if (sc && sc.scrollTop > 10) {
       glide(sc, 0, 900);
       setTimeout(() => zoomTo(1), 700);
@@ -341,7 +353,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
           <span className="hero-shade" />
         </div>
         <div className="hero-content" key={`c-${focusId}`}>
-          <button className="pill dark hero-family" onClick={goFamily}>
+          <button className="pill dark hero-family" onClick={() => goFamily()}>
             <span aria-hidden>←</span> Back to the family tree
           </button>
           <div className="hero-mark left">{familyName}</div>
@@ -394,7 +406,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
           canEdit={editable.includes(focusId)}
           member={member}
           onSwitch={switchTo}
-          onBack={goFamily}
+          onBack={() => goFamily(true)}
         />
       </div>
 

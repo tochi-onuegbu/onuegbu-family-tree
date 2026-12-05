@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BioField, LifeEventForm, NamesField, PhotoUploader, ProfileSaveBar, RemoveEvent, RemoveStory, StoryForm } from "./EditForms";
+import { BioField, LifeEventForm, NamesField, PhotoDelete, PhotoUploader, ProfileSaveBar, RemoveEvent, RemoveStory, StoryForm, StoryPhotoButton } from "./EditForms";
 import type { FamilyData, NameType, Person } from "@/lib/types";
 import { birthYear, childrenOf, formatDate, parentsOf, partnersOf, siblingsOf } from "@/lib/family";
 import { Figure } from "./Figure";
@@ -55,6 +55,7 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const [allStories, setAllStories] = useState(false);
   const formId = `profile-${personId}`;
   const person = data.people.find((p) => p.id === personId)!;
   const name = first(person);
@@ -109,7 +110,8 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
   }
   events.sort((a, b) => a.year - b.year);
 
-  const archive = photos.find((m) => m.date?.value && Number(m.date.value.slice(0, 4)) < 2000) ?? photos[0];
+  const SHOWN = 3;
+  const shownStories = allStories ? stories : stories.slice(0, SHOWN);
 
   return (
     <div className={`story${editing ? " is-editing" : ""}`} aria-label={`${person.displayName}: story`}>
@@ -144,14 +146,15 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
       </section>
 
       <section className="d-chapters">
-        <div className="d-archive">
-          {archive ? (
+        <div className={`d-archive${person.storyPhoto ? " has-photo" : ""}`}>
+          {person.storyPhoto ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={archive.url} alt={archive.caption || `Photo of ${name}`} />
+            <img src={person.storyPhoto} alt={`${name}`} />
           ) : (
-            <Figure person={{ ...person, portrait: undefined }} archive label={`An old photo of ${name} belongs here`} />
+            <Figure person={{ ...person, portrait: undefined }} archive label={`A photo of ${name} belongs here`} />
           )}
-          <span className="d-archive-cap">{archive ? archive.caption || formatDate(archive.date) : "Archive photo · year and place"}</span>
+          {!person.storyPhoto && <span className="d-archive-cap">{canEdit ? `A photo of ${isMe ? "you" : name} goes here` : "Archive photo · year and place"}</span>}
+          {canEdit && <StoryPhotoButton personId={person.id} has={!!person.storyPhoto} />}
         </div>
         <div className="d-text">
           <div className="d-chapter">
@@ -235,27 +238,25 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
             </h2>
             {stories.length === 0 ? (
               <p className="d-muted">
-                No stories yet. How did {name} get {their} name? A favourite memory, a saying, a lesson? These are the first
+                No stories yet. How did {name} get {their} name? A favorite memory, a saying, a lesson? These are the first
                 things to collect.
               </p>
             ) : (
-              stories.map((s) =>
-                open === s.id && member ? (
-                  <StoryForm key={s.id} personId={person.id} name={name} teller={member.name} story={s} onDone={() => setOpen(null)} />
-                ) : (
-                  <article key={s.id} className="d-story">
-                    <h3>{s.title}</h3>
-                    {s.toldBy && <small>As told by {s.toldBy}</small>}
-                    <p>{s.body}</p>
-                    {member && s.authorId === member.userId && (
-                      <span className="e-tools">
-                        <button className="e-link" onClick={() => setOpen(s.id)}>Edit</button>
-                        <RemoveStory id={s.id} />
-                      </span>
-                    )}
-                  </article>
-                ),
-              )
+              <div className="st-list">
+                {shownStories.map((s) =>
+                  open === s.id && member ? (
+                    <StoryForm key={s.id} personId={person.id} name={name} teller={member.name} story={s} onDone={() => setOpen(null)} />
+                  ) : (
+                    <StoryCard key={s.id} story={s} mine={!!member && s.authorId === member.userId} onEdit={() => setOpen(s.id)} />
+                  ),
+                )}
+                {stories.length > SHOWN && (
+                  <button className="st-all" onClick={() => setAllStories((v) => !v)}>
+                    {allStories ? "Show fewer stories" : `See all ${stories.length} stories`}
+                    <span aria-hidden="true">{allStories ? "↑" : "↓"}</span>
+                  </button>
+                )}
+              </div>
             )}
             {member &&
               (open === "new-story" ? (
@@ -309,6 +310,7 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
               <figure key={m.id}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={m.url} alt={m.caption || `Photo of ${name}`} loading="lazy" />
+                {(canEdit || (member && m.uploadedBy === member.userId)) && <PhotoDelete id={m.id} />}
                 {(m.caption || m.date) && (
                   <figcaption>
                     {m.caption}
@@ -323,8 +325,39 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
       </section>
 
       <footer className="d-foot">
-        <button className="pill dark" onClick={onBack}>Back to the family ↑</button>
+        <button className="pill dark" onClick={onBack}><span aria-hidden>←</span> Back to the family tree</button>
       </footer>
     </div>
+  );
+}
+
+/** One story as a card. Long ones fold, with Show more / Show less. */
+function StoryCard({ story, mine, onEdit }: { story: { id: string; title: string; body: string; toldBy?: string }; mine: boolean; onEdit: () => void }) {
+  const [more, setMore] = useState(false);
+  const long = story.body.length > 280 || story.body.split("\n").length > 4;
+  return (
+    <article className={`st-card${long && !more ? " folded" : ""}`}>
+      <header>
+        <h3>{story.title}</h3>
+        {story.toldBy && <small>As told by {story.toldBy}</small>}
+      </header>
+      <p>{story.body}</p>
+      {(long || mine) && (
+        <footer className={long ? "" : "bare"}>
+          {long && (
+            <button className="st-more" onClick={() => setMore((v) => !v)} aria-expanded={more}>
+              {more ? "Show less" : "Show more"}
+              <span aria-hidden="true">{more ? "↑" : "↓"}</span>
+            </button>
+          )}
+          {mine && (
+            <span className="st-tools">
+              <button className="st-tool" onClick={onEdit}>Edit</button>
+              <RemoveStory id={story.id} />
+            </span>
+          )}
+        </footer>
+      )}
+    </article>
   );
 }
