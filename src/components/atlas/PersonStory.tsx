@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { BioForm, LifeEventForm, NameForm, RemoveEvent, RemoveStory, StoryForm } from "./EditForms";
+import { BioField, LifeEventForm, NamesField, PhotoUploader, PortraitField, ProfileSaveBar, RemoveEvent, RemoveStory, StoryForm } from "./EditForms";
 import type { FamilyData, NameType, Person } from "@/lib/types";
 import { birthYear, childrenOf, formatDate, parentsOf, partnersOf, siblingsOf } from "@/lib/family";
 import { Figure } from "./Figure";
@@ -55,6 +54,7 @@ interface Props {
 export function PersonStory({ data, personId, youId, canUpload, canEdit, member, onSwitch, onBack }: Props) {
   const [editing, setEditing] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
+  const formId = `profile-${personId}`;
   const person = data.people.find((p) => p.id === personId)!;
   const name = first(person);
   const { their } = pron(person);
@@ -109,7 +109,6 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
   events.sort((a, b) => a.year - b.year);
 
   const archive = photos.find((m) => m.date?.value && Number(m.date.value.slice(0, 4)) < 2000) ?? photos[0];
-  const canEditHere = canUpload || isMe;
 
   return (
     <div className="story" aria-label={`${person.displayName}: story`}>
@@ -121,13 +120,23 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
         <p>
           {[relation, person.bio].filter(Boolean).join(". ")}
         </p>
-        {canEdit && (
-          <button className={`pill ${editing ? "light" : "dark"} s-edit`} onClick={() => setEditing((v) => !v)}>
-            {editing ? "Done editing" : isMe ? "Edit your page" : `Edit ${name}'s page`}
+        {canEdit && !editing && (
+          <button className="pill dark s-edit" onClick={() => setEditing(true)}>
+            {isMe ? "Edit your page" : `Edit ${name}'s page`}
           </button>
         )}
-        {editing && <BioForm personId={person.id} bio={person.bio} />}
+        {editing && (
+          <div className="e-top">
+            <PortraitField formId={formId}>
+              <Figure person={person} />
+            </PortraitField>
+            <BioField formId={formId} bio={person.bio} />
+          </div>
+        )}
       </header>
+      {editing && (
+        <ProfileSaveBar formId={formId} personId={person.id} label={isMe ? "your page" : `${name}'s page`} onClose={() => setEditing(false)} />
+      )}
 
       <section className="d-band">
         <p>
@@ -175,15 +184,7 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
                 </div>
               ))}
             </dl>
-            {editing && (
-              <div className="e-names">
-                {person.names.map((n, i) => (
-                  <NameForm key={n.id ?? i} personId={person.id} name={n} />
-                ))}
-                <div className="e-sub">Add a name</div>
-                <NameForm key={`new-${person.names.length}`} personId={person.id} />
-              </div>
-            )}
+            {editing && <NamesField formId={formId} names={person.names} />}
             {!editing && person.names.some((n) => n.type === "native" && !n.meaning) && (
               <p className="d-muted">What does the Igbo name mean, and who gave it? Ask the family and add it here.</p>
             )}
@@ -320,11 +321,7 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
             ))}
           </div>
         )}
-        {canEditHere && (
-          <Link className="pill dark" href={`/people/${person.id}`}>
-            {isMe ? "Add photos or change your profile picture" : `Add photos of ${name}`}
-          </Link>
-        )}
+        {member && <PhotoUploader personId={person.id} name={isMe ? "yourself" : name} />}
       </section>
 
       <footer className="d-foot">

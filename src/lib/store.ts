@@ -173,14 +173,11 @@ async function uploadFile(folder: string, file: File): Promise<string> {
 }
 
 export async function setPortrait(personId: string, file: File) {
-  const viewer = await getViewer();
-  if (!canEditAll(viewer) && viewer?.personId !== personId) {
-    throw new Error("You can only change your own profile picture.");
-  }
+  // Row-level security decides who may change it: themselves, their parents, or admins.
   const path = await uploadFile(`portraits/${personId}`, file);
   const sb = await supabaseServer();
   const { data, error } = await sb.from("person").update({ portrait_path: path }).eq("id", personId).select("id");
-  if (error || !data?.length) throw new Error("Couldn't save the picture. Please try again.");
+  if (error || !data?.length) throw new Error("You can only change your own picture, or your children's.");
 }
 
 export async function addPhoto(input: { file: File; caption: string; year?: string; personIds: string[] }) {
@@ -197,7 +194,7 @@ export async function addPhoto(input: { file: File; caption: string; year?: stri
       date: year ? `${year}-01-01` : null,
       date_precision: year ? "year" : null,
       uploaded_by: viewer.userId,
-      approved: canEditAll(viewer),
+      approved: true, // family-only site: photos show straight away
     })
     .select("id")
     .single();
