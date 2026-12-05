@@ -49,12 +49,14 @@ export default async function MembersPage() {
                 <small>{p.displayName}</small>
                 {joined.has(p.id) ? <span className="m-tag on">Signed in</span> : inv ? <span className="m-tag">Invited</span> : null}
               </div>
-              {joined.has(p.id) && !inv ? (
+              {viewer?.personId === p.id ? (
+                <span className="m-you">You <i>·</i> {viewer.role === "owner" ? "Owner" : "Admin"}, full access</span>
+              ) : joined.has(p.id) && !inv ? (
                 <span className="m-msg">Linked to their account</span>
               ) : (
                 <InviteRow personId={p.id} email={inv?.email} role={inv?.role} />
               )}
-              {inv && !joined.has(p.id) && (
+              {inv && !joined.has(p.id) && viewer?.personId !== p.id && (
                 <form action={removeInvite}>
                   <input type="hidden" name="email" value={inv.email} />
                   <button className="m-remove" aria-label={`Remove ${first(p)}'s email`}>Remove</button>

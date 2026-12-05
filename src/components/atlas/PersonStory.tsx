@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { BioField, LifeEventForm, NamesField, PhotoUploader, PortraitField, ProfileSaveBar, RemoveEvent, RemoveStory, StoryForm } from "./EditForms";
+import { BioField, LifeEventForm, NamesField, PhotoUploader, ProfileSaveBar, RemoveEvent, RemoveStory, StoryForm } from "./EditForms";
 import type { FamilyData, NameType, Person } from "@/lib/types";
 import { birthYear, childrenOf, formatDate, parentsOf, partnersOf, siblingsOf } from "@/lib/family";
 import { Figure } from "./Figure";
@@ -53,6 +53,7 @@ interface Props {
 
 export function PersonStory({ data, personId, youId, canUpload, canEdit, member, onSwitch, onBack }: Props) {
   const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const formId = `profile-${personId}`;
   const person = data.people.find((p) => p.id === personId)!;
@@ -111,7 +112,7 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
   const archive = photos.find((m) => m.date?.value && Number(m.date.value.slice(0, 4)) < 2000) ?? photos[0];
 
   return (
-    <div className="story" aria-label={`${person.displayName}: story`}>
+    <div className={`story${editing ? " is-editing" : ""}`} aria-label={`${person.displayName}: story`}>
       <header className="s-intro">
         <div className="eyebrow-t">{isMe ? "Your story" : `${name}'s story`}</div>
         <h2>
@@ -127,9 +128,6 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
         )}
         {editing && (
           <div className="e-top">
-            <PortraitField formId={formId}>
-              <Figure person={person} />
-            </PortraitField>
             <BioField formId={formId} bio={person.bio} />
           </div>
         )}
@@ -220,13 +218,13 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
               )}
             </ol>
             {canEdit &&
-              (editing ? (
+              (adding ? (
                 <div className="e-add">
                   <div className="e-sub">Add a moment to {isMe ? "your" : `${name}'s`} timeline</div>
-                  <LifeEventForm key={`new-${ownEvents.length}`} personId={person.id} />
+                  <LifeEventForm key={`new-${ownEvents.length}`} personId={person.id} onDone={() => setAdding(false)} />
                 </div>
               ) : (
-                <button className="e-link e-plus" onClick={() => setEditing(true)}>+ Add a moment</button>
+                <button className="e-link e-plus" onClick={() => setAdding(true)}>+ Add a moment</button>
               ))}
           </div>
 

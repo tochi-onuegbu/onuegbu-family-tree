@@ -70,7 +70,7 @@ export function ProfileSaveBar({ formId, personId, onClose }: { formId: string; 
         <Msg state={state} />
         <button type="button" className="e-undo" onClick={onClose} disabled={pending}>{n ? "Undo all" : "Cancel"}</button>
         <button type="submit" form={formId} className="e-save" disabled={pending}>
-          {pending ? "Saving…" : "Save to the archive"}
+          {pending ? "Saving…" : "Save"}
           <span aria-hidden="true">✓</span>
         </button>
       </div>
@@ -194,8 +194,8 @@ export function LifeEventForm({ personId, event, onDone }: { personId: string; e
       <textarea name="note" defaultValue={event?.note} rows={2} placeholder="A few words (optional)" aria-label="Note" maxLength={1000} />
       <div className="e-actions">
         <button className="pill dark" disabled={pending}>{pending ? "Saving…" : event ? "Save" : "Add to timeline"}</button>
-        {onDone && event && (
-          <button type="button" className="e-link" onClick={onDone}>Cancel</button>
+        {onDone && (
+          <button type="button" className="pill e-cancel" onClick={onDone}>Cancel</button>
         )}
         <Msg state={state} />
       </div>
@@ -239,7 +239,7 @@ export function StoryForm({
       <div className="e-actions">
         <button className="pill dark" disabled={pending}>{pending ? "Saving…" : story ? "Save" : "Add story"}</button>
         {onDone && (
-          <button type="button" className="e-link" onClick={onDone}>Cancel</button>
+          <button type="button" className="pill e-cancel" onClick={onDone}>Cancel</button>
         )}
         <Msg state={state} />
       </div>

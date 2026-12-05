@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // Placeholder for the family photo archive. The real gallery comes next.
 const FRAMES = [
-  { w: 3, h: 4, label: "Mum and Dad's wedding", archive: true },
+  { w: 3, h: 4, label: "Mom and Dad's wedding", archive: true },
   { w: 4, h: 3, label: "A family gathering" },
   { w: 3, h: 4, label: "Grandparents", archive: true },
   { w: 1, h: 1, label: "Christmas at home" },
