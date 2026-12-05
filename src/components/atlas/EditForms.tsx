@@ -1,12 +1,14 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { LifeEvent, NameType, PersonName } from "@/lib/types";
 import {
   addPersonPhotos,
   deleteLifeEvent,
   deleteStory,
+  removePersonPhoto,
   saveLifeEvent,
+  saveStoryPhoto,
   saveProfile,
   saveStory,
   type EditState,
@@ -177,6 +179,52 @@ export function PhotoUploader({ personId, name }: { personId: string; name: stri
   );
 }
 
+/** The framed story photo: pick a file and it saves straight away. */
+export function StoryPhotoButton({ personId, has }: { personId: string; has: boolean }) {
+  const ref = useRef<HTMLFormElement>(null);
+  const { state, run, pending } = useForm(saveStoryPhoto);
+  return (
+    <form ref={ref} action={run} className="d-archive-edit">
+      <input type="hidden" name="personId" value={personId} />
+      <label className={`pill light${pending ? " busy" : ""}`}>
+        <span aria-hidden="true">{pending ? "" : has ? "↻" : "+"}</span>
+        {pending ? "Uploading…" : has ? "Change photo" : "Add a photo"}
+        <input
+          type="file"
+          name="file"
+          accept="image/jpeg,image/png,image/webp"
+          hidden
+          disabled={pending}
+          onChange={(e) => e.target.files?.length && ref.current?.requestSubmit()}
+        />
+      </label>
+      {state.error && <span className="e-msg err">{state.error}</span>}
+    </form>
+  );
+}
+
+/** A delete control on a photo, with a quick "are you sure". */
+export function PhotoDelete({ id }: { id: string }) {
+  const [asking, setAsking] = useState(false);
+  const { state, run, pending } = useForm(removePersonPhoto);
+  if (!asking)
+    return (
+      <button type="button" className="ph-del" aria-label="Delete this photo" title="Delete" onClick={() => setAsking(true)}>
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3m-8 0 1 13h8l1-13" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+    );
+  return (
+    <form action={run} className="ph-ask">
+      <input type="hidden" name="id" value={id} />
+      <span>{state.error ?? "Delete this photo?"}</span>
+      <div>
+        <button className="pill light" disabled={pending}>{pending ? "Deleting…" : "Delete"}</button>
+        <button type="button" className="pill ph-keep" onClick={() => setAsking(false)}>Keep</button>
+      </div>
+    </form>
+  );
+}
+
 export function LifeEventForm({ personId, event, onDone }: { personId: string; event?: LifeEvent; onDone?: () => void }) {
   const { state, run, pending } = useForm(saveLifeEvent, onDone);
   const [y, m, d] = (event?.date.value ?? "").split("-");
@@ -251,7 +299,7 @@ export function RemoveStory({ id }: { id: string }) {
   return (
     <form action={deleteStory} className="e-tiny">
       <input type="hidden" name="id" value={id} />
-      <button className="e-link">Delete</button>
+      <button className="st-tool">Delete</button>
     </form>
   );
 }

@@ -43,6 +43,8 @@ export interface Person {
   birthplace?: string;
   bio?: string;
   /** Path or URL of the portrait, if one has been set. */
+  /** The framed photo on their story page (not the wall card). */
+  storyPhoto?: string;
   portrait?: string;
 }
 

@@ -77,6 +77,7 @@ export async function getFamily(): Promise<FamilyData> {
 
   const urls = await signedUrls([
     ...(people.data ?? []).map((p) => p.portrait_path).filter(Boolean),
+    ...(people.data ?? []).map((p) => p.story_photo_path).filter(Boolean),
     ...(media.data ?? []).map((m) => m.storage_path),
   ]);
 
@@ -98,6 +99,7 @@ export async function getFamily(): Promise<FamilyData> {
         birthplace: placeName(p.birthplace_id),
         hometown: placeName(p.hometown_id),
         portrait: p.portrait_path ? urls.get(p.portrait_path) ?? undefined : undefined,
+        storyPhoto: p.story_photo_path ? urls.get(p.story_photo_path) ?? undefined : undefined,
       }),
     ),
     unions: (unions.data ?? []).map((u) => ({
@@ -178,6 +180,26 @@ export async function setPortrait(personId: string, file: File) {
   const sb = await supabaseServer();
   const { data, error } = await sb.from("person").update({ portrait_path: path }).eq("id", personId).select("id");
   if (error || !data?.length) throw new Error("You can only change your own picture, or your children's.");
+}
+
+/** The framed photo on someone's story page. Same rules as editing their page. */
+export async function setStoryPhoto(personId: string, file: File) {
+  const path = await uploadFile(`portraits/${personId}`, file);
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("person").update({ story_photo_path: path }).eq("id", personId).select("id");
+  if (error || !data?.length) {
+    await sb.storage.from(BUCKET).remove([path]);
+    throw new Error("You can only change your own page, or your children's.");
+  }
+}
+
+/** Delete a photo: its uploader, someone who may edit a person in it, or an admin. */
+export async function deletePhoto(id: string) {
+  const sb = await supabaseServer();
+  const { data, error } = await sb.from("media").delete().eq("id", id).select("storage_path");
+  if (error || !data?.length) throw new Error("Only the person who added this photo (or the person in it) can delete it.");
+  // Best effort: the file goes too where storage allows it.
+  await sb.storage.from(BUCKET).remove(data.map((d) => d.storage_path));
 }
 
 export async function addPhoto(input: { file: File; caption: string; year?: string; personIds: string[] }) {

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { addPhoto, getViewer, setPortrait } from "@/lib/store";
+import { addPhoto, deletePhoto, getViewer, setPortrait, setStoryPhoto } from "@/lib/store";
 import { supabaseServer } from "@/lib/supabase/server";
 
 // Profile edits. The database's row-level security decides who may change
@@ -162,4 +162,25 @@ export async function addPersonPhotos(_: EditState, f: FormData): Promise<EditSt
     return { error: (e as Error).message };
   }
   return done(files.length === 1 ? "Photo added." : `${files.length} photos added.`);
+}
+
+/** The framed photo beside someone's story chapters. Saves as soon as it is chosen. */
+export async function saveStoryPhoto(_: EditState, f: FormData): Promise<EditState> {
+  const file = f.get("file");
+  if (!(file instanceof File) || file.size === 0) return { error: "Choose a photo first." };
+  try {
+    await setStoryPhoto(str(f, "personId"), file);
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  return done("Photo saved.");
+}
+
+export async function removePersonPhoto(_: EditState, f: FormData): Promise<EditState> {
+  try {
+    await deletePhoto(str(f, "id"));
+  } catch (e) {
+    return { error: (e as Error).message };
+  }
+  return done("Photo deleted.");
 }

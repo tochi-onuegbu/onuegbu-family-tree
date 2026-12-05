@@ -36,9 +36,26 @@ interface Props {
   /** People whose pages this viewer may edit. */
   editable?: string[];
   member?: { userId: string; name: string } | null;
+  /** Open zoomed out on the whole family (the Lineage tab) instead of on one person. */
+  startOnFamily?: boolean;
 }
 
-export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editable = [], member = null }: Props) {
+// A slow, eased scroll (the browser's own "smooth" is quick and uneven, esp. in Safari).
+function glide(el: HTMLElement, to: number, ms: number) {
+  const from = el.scrollTop;
+  const d = to - from;
+  if (Math.abs(d) < 2) return;
+  const t0 = performance.now();
+  const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const step = (now: number) => {
+    const t = Math.min(1, (now - t0) / ms);
+    el.scrollTop = from + d * ease(t);
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editable = [], member = null, startOnFamily = false }: Props) {
   const [focusId, setFocusId] = useState(startId);
   const [hovered, setHovered] = useState<string | null>(null);
   // The wall is always laid out around the starting person; focusId is
@@ -52,7 +69,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
   const worldRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const cam = useRef({ z: 0, zt: 0, px: 0, py: 0, pxt: 0, pyt: 0, s: 1, fx: NaN, fy: NaN });
+  const cam = useRef({ z: startOnFamily ? 1 : 0, zt: startOnFamily ? 1 : 0, px: 0, py: 0, pxt: 0, pyt: 0, s: 1, fx: NaN, fy: NaN });
   const dragged = useRef(false);
   const focusNode = layout.nodes.find((n) => n.id === focusId) ?? layout.nodes[0];
   const focusRef = useRef(focusNode);
@@ -112,6 +129,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
         world.style.setProperty("--inv", String(1 / s));
         root.style.setProperty("--z", c.z.toFixed(4));
         root.dataset.mode = c.z < 0.08 ? "hero" : c.z > 0.85 ? "atlas" : "travel";
+        { const sc = scrollRef.current; root.style.setProperty("--read", sc ? Math.min(1, sc.scrollTop / Math.max(1, sc.clientHeight)).toFixed(3) : "0"); }
         if ((scrollRef.current?.scrollTop ?? 0) > 0) root.dataset.reading = "";
         else delete root.dataset.reading;
 
@@ -200,7 +218,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
     const key = (e: KeyboardEvent) => {
       if ((e.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]")) return;
       if (reading()) {
-        if (e.key === "Escape") goFamily();
+        if (e.key === "Escape") goFamily(true);
         return;
       }
       const c = cam.current;
@@ -266,16 +284,28 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
     scrollRef.current?.scrollTo({ top: 0, behavior: "smooth" });
   };
   // Back out to the whole family, rolling the story away first.
-  const goFamily = () => {
+  const goFamily = (fromBottom?: unknown) => {
     const sc = scrollRef.current;
+    const root = rootRef.current;
+    // Deep in the story (the button at the bottom): don't roll all the way
+    // back up. Fade the page away and pull straight out to the family.
+    if (fromBottom === true && sc && root && sc.scrollTop > sc.clientHeight) {
+      root.dataset.leaving = "";
+      setTimeout(() => {
+        sc.scrollTop = 0;
+        zoomTo(1);
+        setTimeout(() => delete root.dataset.leaving, 650);
+      }, 320);
+      return;
+    }
     if (sc && sc.scrollTop > 10) {
-      sc.scrollTo({ top: 0, behavior: "smooth" });
-      setTimeout(() => zoomTo(1), 450);
+      glide(sc, 0, 900);
+      setTimeout(() => zoomTo(1), 700);
     } else zoomTo(1);
   };
   const readOn = () => {
     const sc = scrollRef.current;
-    sc?.scrollTo({ top: sc.clientHeight - 30, behavior: "smooth" });
+    if (sc) glide(sc, sc.clientHeight - 30, 1300);
   };
 
   return (
@@ -325,7 +355,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
           <span className="hero-shade" />
         </div>
         <div className="hero-content" key={`c-${focusId}`}>
-          <button className="pill dark hero-family" onClick={goFamily}>
+          <button className="pill dark hero-family" onClick={() => goFamily()}>
             <span aria-hidden>←</span> Back to the family tree
           </button>
           <div className="hero-mark left">{familyName}</div>
@@ -378,11 +408,11 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
           canEdit={editable.includes(focusId)}
           member={member}
           onSwitch={switchTo}
-          onBack={goFamily}
+          onBack={() => goFamily(true)}
         />
       </div>
 
-      <V2Nav active="lineage" signedIn={signedIn} admin={admin} />
+      <V2Nav active="lineage" signedIn={signedIn} admin={admin} onLineage={() => goFamily(true)} />
 
     </div>
   );
