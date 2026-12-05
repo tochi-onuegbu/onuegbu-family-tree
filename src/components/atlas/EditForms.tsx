@@ -37,8 +37,27 @@ function Msg({ state }: { state: EditState }) {
 // top, names in chapter one) and all point at one form by id, saved from a
 // bar pinned to the bottom of the screen.
 
-export function ProfileSaveBar({ formId, personId, label, onClose }: { formId: string; personId: string; label: string; onClose: () => void }) {
+export function ProfileSaveBar({ formId, personId, onClose }: { formId: string; personId: string; label?: string; onClose: () => void }) {
   const { state, run, pending } = useForm(saveProfile, onClose);
+  // Count what has changed: every field that belongs to this form, grouped so
+  // a name's three boxes count once.
+  const [changed, setChanged] = useState<string[]>([]);
+  useEffect(() => {
+    const on = (e: Event) => {
+      const t = e.target as HTMLInputElement | null;
+      if (!t || t.form?.id !== formId || !t.name) return;
+      const key = t.name.startsWith("name.") ? t.name.split(".").slice(0, 2).join(".") : t.name;
+      setChanged((c) => (c.includes(key) ? c : [...c, key]));
+    };
+    document.addEventListener("input", on, true);
+    document.addEventListener("change", on, true);
+    return () => {
+      document.removeEventListener("input", on, true);
+      document.removeEventListener("change", on, true);
+    };
+  }, [formId]);
+  const n = changed.length;
+  const words = ["nothing yet", "1 thing", "2 things", "3 things", "4 things", "5 things"];
   return (
     <>
       <form id={formId} action={run} encType="multipart/form-data">
@@ -46,11 +65,14 @@ export function ProfileSaveBar({ formId, personId, label, onClose }: { formId: s
       </form>
       <div className="e-bar" role="region" aria-label="Save your changes">
         <span className="e-bar-label">
-          Editing <b>{label}</b>
+          {n === 0 ? <>Editing, <i>nothing changed yet</i></> : <>You changed <i>{words[n] ?? `${n} things`}</i></>}
         </span>
         <Msg state={state} />
-        <button type="button" className="pill light" onClick={onClose} disabled={pending}>Cancel</button>
-        <button type="submit" form={formId} className="pill dark" disabled={pending}>{pending ? "Saving…" : "Save changes"}</button>
+        <button type="button" className="e-undo" onClick={onClose} disabled={pending}>{n ? "Undo all" : "Cancel"}</button>
+        <button type="submit" form={formId} className="e-save" disabled={pending}>
+          {pending ? "Saving…" : "Save to the archive"}
+          <span aria-hidden="true">✓</span>
+        </button>
       </div>
     </>
   );
