@@ -7,6 +7,7 @@ import { formatDate, parentsOf } from "@/lib/family";
 import { CARD_H, CARD_W, layoutAtlas, type Placed } from "./layout";
 import { assignPalettes, Figure } from "./Figure";
 import { PersonDetail } from "./PersonDetail";
+import { Links } from "./Links";
 import { ageOf, first, igboWord } from "./util";
 
 const surname = (p: Person) => p.names.find((n) => n.type === "surname" || n.type === "married_surname")?.value;
@@ -211,6 +212,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
     <div className="atlas" ref={rootRef} data-mode="hero">
       {/* The wall */}
       <div className="world" ref={worldRef} data-hovering={hovered ? "" : undefined}>
+        <Links data={data} nodes={layout.nodes} hovered={hovered} />
         {layout.nodes.map((n) => (
           <Card
             key={n.id}

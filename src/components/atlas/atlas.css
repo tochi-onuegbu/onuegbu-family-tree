@@ -77,6 +77,22 @@
 .ci-meta { font-size: 12.5px; color: var(--mute); margin-top: 8px; }
 .ci-go { font-size: 12.5px; color: var(--terra); margin-top: 10px; }
 
+/* Hairline links */
+.links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; --draw: clamp(0, calc((var(--z) - .45) * 2.2), 1); }
+.links path {
+  fill: none; stroke: var(--ink); stroke-opacity: .32; stroke-width: calc(1.2px * var(--inv)); stroke-linecap: round;
+  stroke-dasharray: 1; stroke-dashoffset: calc(1 - var(--draw)); transition: stroke .35s, stroke-opacity .35s;
+}
+.links path.couple { stroke-opacity: .45; }
+.links circle { fill: var(--paper); stroke: var(--ink); stroke-opacity: .5; stroke-width: calc(1.2px * var(--inv)); opacity: var(--draw); transition: fill .35s, stroke .35s; }
+.links circle.joint { r: calc(4.5px * var(--inv)); }
+.links circle.end { r: calc(2.6px * var(--inv)); fill: var(--ink); stroke: none; opacity: calc(var(--draw) * .5); }
+.links .on { stroke: var(--terra) !important; stroke-opacity: 1 !important; }
+.links circle.joint.on { fill: var(--terra); }
+.links circle.end.on { fill: var(--terra); opacity: var(--draw); }
+.links .off { stroke-opacity: .12 !important; }
+.links circle.off { opacity: calc(var(--draw) * .3); }
+
 /* Fixed overlays over the wall */
 .pill {
   display: inline-flex; align-items: center; gap: 6px; border: 0; font-size: 13px; padding: 10px 17px; border-radius: 40px;
