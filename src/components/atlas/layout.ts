@@ -27,12 +27,6 @@ export interface AtlasLayout {
   rightLabel?: string;
 }
 
-function hash(s: string) {
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
-  return Math.abs(h);
-}
-
 const surname = (p: Person) => p.names.find((n) => n.type === "surname")?.value;
 
 function word(gen: number, g: Person["gender"], kind: "line" | "partner" | "sibling") {
@@ -158,8 +152,7 @@ export function layoutAtlas(data: FamilyData, focusId: string): AtlasLayout {
     side: side.get(id) ?? 0,
     rel: rel.get(id) ?? "",
     x: x.get(id) ?? 0,
-    // A little unevenness makes it read like a hung gallery wall, not a chart.
-    y: g * ROW_Y + (id === focusId ? 0 : (hash(id) % 50) - 25),
+    y: g * ROW_Y,
   }));
 
   const xs = nodes.map((n) => n.x);
