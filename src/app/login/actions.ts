@@ -19,7 +19,18 @@ export async function sendMagicLink(_: LoginState, form: FormData): Promise<Logi
     email,
     options: { emailRedirectTo: `${origin}/auth/callback` },
   });
-  if (error) return { error: "We couldn't send the link just now. Please try again in a minute." };
+  if (error) {
+    // Supabase caps how many sign-in emails go out; say so plainly.
+    if (error.status === 429 || error.code === "over_email_send_rate_limit") {
+      const wait = /after (\d+) seconds/.exec(error.message)?.[1];
+      return {
+        error: wait
+          ? `A link was just sent. Check your inbox, or ask again in ${wait} seconds.`
+          : "Too many sign-in emails went out in the last hour. Use the most recent link in your inbox, or try again later.",
+      };
+    }
+    return { error: "We couldn't send the link just now. Please try again in a minute." };
+  }
   return { sent: email };
 }
 

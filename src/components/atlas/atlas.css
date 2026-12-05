@@ -412,7 +412,7 @@
 .gate-frame {
   position: relative; flex: 1; border-radius: 10px; overflow: hidden; background: var(--gate); color: #fff;
   min-height: calc(100svh - 44px); display: flex; flex-direction: column; justify-content: center;
-  padding: 90px clamp(28px, 6.5vw, 96px) 150px;
+  padding: 90px clamp(28px, 6.5vw, 96px) 120px;
 }
 .gate-eyebrow { position: absolute; top: 40px; left: 0; right: 0; text-align: center; font-size: 12px; letter-spacing: .28em; text-transform: uppercase; opacity: .8; }
 .gate-body { margin: 0; animation: fade .8s both; }
@@ -420,35 +420,35 @@
 .gate-line label { cursor: text; }
 .gate-line i { font-style: italic; }
 .gate-input {
-  font: inherit; font-style: italic; color: #fff; background: none; border: 0; outline: none; border-radius: 0;
-  border-bottom: 3px solid rgba(255,255,255,.55); padding: 0 4px; width: min(100%, 8.6em); caret-color: #fff;
+  font: inherit; font-style: italic; color: #f2b134; background: none; border: 0; outline: none; border-radius: 0;
+  border-bottom: 3px solid rgba(255,255,255,.4); padding: 0 4px; width: min(100%, 8.6em); caret-color: #f2b134;
   transition: border-color .2s;
 }
-.gate-input::placeholder { color: rgba(255,255,255,.35); }
-.gate-input:focus { border-bottom-color: #fff; }
-.gate-hint { margin: 34px 0 0; font-size: 15px; line-height: 1.5; opacity: .85; max-width: 520px; }
+.gate-input::placeholder { color: rgba(255,255,255,.3); }
+.gate-input:focus { border-bottom-color: #f2b134; }
+.gate-hint { margin: 26px 0 0; font-size: 15px; line-height: 1.5; opacity: .8; max-width: 540px; }
 .gate-hint b { font-weight: 600; }
-.gate-error { margin: 22px 0 0; font-size: 14px; color: #ffd2c4; }
+.gate-error { margin: 18px 0 0; font-size: 14.5px; color: #ffd2c4; }
 .gate-go {
-  position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); width: 250px; height: 96px; border: 0;
-  border-radius: 125px 125px 0 0; background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
-  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; padding-top: 14px;
+  margin-top: 34px; display: inline-flex; align-items: center; gap: 16px; border: 0; cursor: pointer;
+  background: #f2efe8; color: #0c1a2b; border-radius: 60px; padding: 10px 10px 10px 30px; font: inherit; font-size: 17px; font-weight: 500;
+  box-shadow: 0 10px 30px -10px rgba(0,0,0,.4); transition: transform .2s;
 }
-.gate-go b { font-weight: 600; }
+.gate-go:hover { transform: translateY(-2px); }
 .gate-go-dot {
-  width: 48px; height: 48px; border-radius: 50%; background: var(--terra); color: #fff; font-size: 18px;
-  display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 6px rgba(178,64,26,.18); transition: transform .25s;
+  width: 48px; height: 48px; border-radius: 50%; background: #b2401a; color: #fff; font-size: 19px;
+  display: flex; align-items: center; justify-content: center; transition: transform .25s;
 }
 .gate-go:hover .gate-go-dot { transform: translateX(4px); }
-.gate-go:disabled { cursor: default; opacity: .8; }
+.gate-go:disabled { cursor: default; opacity: .75; transform: none; }
 .gate-mark { position: absolute; bottom: 34px; font-family: var(--display); font-size: clamp(30px, 3.2vw, 46px); line-height: 1; }
 .gate-mark.left { left: 40px; } .gate-mark.right { right: 40px; }
 @media (max-width: 700px) {
   .gate { padding: 10px; }
-  .gate-frame { min-height: calc(100svh - 20px); padding: 80px 24px 170px; }
+  .gate-frame { min-height: calc(100svh - 20px); padding: 80px 24px 110px; }
   .gate-line { font-size: clamp(44px, 13vw, 64px); }
   .gate-input { width: 100%; font-size: .62em; }
-  .gate-mark { bottom: 110px; font-size: 26px; } .gate-mark.left { left: 24px; } .gate-mark.right { right: 24px; }
+  .gate-mark { bottom: 30px; font-size: 26px; } .gate-mark.left { left: 24px; } .gate-mark.right { right: 24px; }
 }
 /* While reading a story the menu steps aside so it never sits on the text. */
 .atlas .atlas-nav { transition: opacity .3s, transform .3s; }
