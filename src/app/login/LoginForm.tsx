@@ -44,19 +44,20 @@ export function LoginForm({ expired }: { expired?: boolean }) {
         <br />
         <i>take me home.</i>
       </p>
-      <div>
+      <div className="gate-act">
+       <div className="gate-act-left">
         <button className={`gate-go${ready ? " ready" : ""}`} disabled={pending}>
           {pending ? "Sending your link…" : "Send my link"}
           <span className="gate-go-dot" aria-hidden="true">{pending ? <span className="gate-spin" /> : "→"}</span>
         </button>
         {ready && !pending && <span className="gate-enter">or press Enter</span>}
+       </div>
+       <p className="gate-hint">
+         No password needed. Use the email you were invited with and we&apos;ll send you a one-time sign-in link.
+       </p>
       </div>
       {expired && !state.error && <p className="gate-error">That link has expired or was already used. Enter your email to get a fresh one.</p>}
       {state.error && <p className="gate-error" role="alert">{state.error}</p>}
-      <p className="gate-hint">
-        This archive is private to the family, so we sign you in by email instead of a password. Use the email you were
-        invited with and we&apos;ll send you a one-time link that opens on your own frame.
-      </p>
 
     </form>
   );
