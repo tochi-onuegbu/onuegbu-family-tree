@@ -36,6 +36,8 @@ interface Props {
   /** People whose pages this viewer may edit. */
   editable?: string[];
   member?: { userId: string; name: string } | null;
+  /** Open zoomed out on the whole family (the Lineage tab) instead of on one person. */
+  startOnFamily?: boolean;
 }
 
 // A slow, eased scroll (the browser's own "smooth" is quick and uneven, esp. in Safari).
@@ -53,7 +55,7 @@ function glide(el: HTMLElement, to: number, ms: number) {
   requestAnimationFrame(step);
 }
 
-export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editable = [], member = null }: Props) {
+export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editable = [], member = null, startOnFamily = false }: Props) {
   const [focusId, setFocusId] = useState(startId);
   const [hovered, setHovered] = useState<string | null>(null);
   // The wall is always laid out around the starting person; focusId is
@@ -67,7 +69,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
   const worldRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const cam = useRef({ z: 0, zt: 0, px: 0, py: 0, pxt: 0, pyt: 0, s: 1, fx: NaN, fy: NaN });
+  const cam = useRef({ z: startOnFamily ? 1 : 0, zt: startOnFamily ? 1 : 0, px: 0, py: 0, pxt: 0, pyt: 0, s: 1, fx: NaN, fy: NaN });
   const dragged = useRef(false);
   const focusNode = layout.nodes.find((n) => n.id === focusId) ?? layout.nodes[0];
   const focusRef = useRef(focusNode);
@@ -410,7 +412,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
         />
       </div>
 
-      <V2Nav active="lineage" signedIn={signedIn} admin={admin} />
+      <V2Nav active="lineage" signedIn={signedIn} admin={admin} onLineage={() => goFamily(true)} />
 
     </div>
   );

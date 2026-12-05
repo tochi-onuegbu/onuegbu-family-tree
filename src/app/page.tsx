@@ -6,7 +6,8 @@ import "@/components/atlas/atlas.css";
 
 export const dynamic = "force-dynamic";
 
-export default async function Home() {
+export default async function Home({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const { view } = await searchParams;
   const { viewer, data } = await loadForPage();
   if (!data) return viewer ? <NotInvited email={viewer.email} /> : null;
   const ids = new Set(data.people.map((p) => p.id));
@@ -26,6 +27,7 @@ export default async function Home() {
       admin={canEditAll(viewer)}
       editable={editableIds(viewer, data)}
       member={member}
+      startOnFamily={view === "family"}
     />
   );
 }
