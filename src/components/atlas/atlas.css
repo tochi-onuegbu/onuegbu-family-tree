@@ -165,6 +165,7 @@
   overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin;
 }
 .atlas[data-mode="hero"] .person-scroll { overflow-y: auto; pointer-events: auto; cursor: auto; user-select: text; }
+.atlas[data-mode="hero"]:not([data-reading]) .person-scroll { touch-action: none; }
 .ps-spacer { height: 100%; }
 .story { position: relative; background: var(--paper); animation: fade .6s both; }
 .atlas:not([data-mode="hero"]) .story { visibility: hidden; }

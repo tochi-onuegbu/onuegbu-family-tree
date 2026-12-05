@@ -11,7 +11,7 @@ import { first } from "./util";
 
 const NAME_LABELS: Record<NameType, string> = {
   native: "Igbo name",
-  christian: "Christian name",
+  christian: "English name",
   title: "Title",
   nickname: "Known as",
   birth_surname: "Family name at birth",

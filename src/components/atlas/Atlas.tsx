@@ -13,10 +13,10 @@ import { ageOf, first, igboWord } from "./util";
 const surname = (p: Person) => p.names.find((n) => n.type === "surname" || n.type === "married_surname")?.value;
 
 // The family atlas. It opens on the starting person, framed like an
-// exhibition photograph; scrolling reads their story below the frame.
-// "Family view" pulls the camera back, Google Earth style, until the whole
-// family hangs on one wall. Clicking anyone on the wall flies back into
-// their frame.
+// exhibition photograph. Scrolling (or pinching) pulls the camera back,
+// Google Earth style, until the whole family hangs on one wall; scrolling
+// the other way, or clicking anyone, flies into their frame. "Discover"
+// rolls their story up from below the frame.
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, v: number) => {
@@ -47,13 +47,13 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
   const worldRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const cam = useRef({ z: 0, zt: 0, px: 0, py: 0, pxt: 0, pyt: 0, s: 1 });
+  const cam = useRef({ z: 0, zt: 0, px: 0, py: 0, pxt: 0, pyt: 0, s: 1, fx: NaN, fy: NaN });
   const dragged = useRef(false);
   const focusNode = layout.nodes.find((n) => n.id === focusId) ?? layout.nodes[0];
   const focusRef = useRef(focusNode);
   focusRef.current = focusNode;
-  // In someone's frame: the page scrolls normally to reveal their story.
-  const inPerson = () => cam.current.zt === 0 && cam.current.z < 0.08;
+  // Reading someone's story below their frame: the page scrolls normally.
+  const reading = () => cam.current.zt === 0 && cam.current.z < 0.08 && (scrollRef.current?.scrollTop ?? 0) > 0;
 
   const zoomTo = useCallback((z: number) => {
     cam.current.zt = clamp(z);
@@ -74,6 +74,11 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
       c.px += (c.pxt - c.px) * k;
       c.py += (c.pyt - c.py) * k;
       if (Math.abs(c.zt - c.z) < 0.0005) c.z = c.zt;
+      // The point the camera dives toward glides when the target person changes.
+      const tf = focusRef.current;
+      if (Number.isNaN(c.fx) || c.z <= 0.001) [c.fx, c.fy] = [tf.x, tf.y];
+      c.fx += (tf.x - c.fx) * k;
+      c.fy += (tf.y - c.fy) * k;
 
       const root = rootRef.current;
       const world = worldRef.current;
@@ -95,13 +100,15 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
         const ocx = mobile && spanW < bw ? 0 : (b.minX + b.maxX) / 2;
         const ocy = (b.minY + b.maxY) / 2 + (mobile ? 0 : 20);
         const f = focusRef.current;
-        const cx = lerp(f.x, ocx, u) - c.px;
-        const cy = lerp(f.y, ocy, u) - c.py;
+        const cx = lerp(c.fx, ocx, u) - c.px;
+        const cy = lerp(c.fy, ocy, u) - c.py;
         c.s = s;
         world.style.transform = `translate(${vw / 2 - cx * s}px, ${vh / 2 - cy * s}px) scale(${s})`;
         world.style.setProperty("--inv", String(1 / s));
         root.style.setProperty("--z", c.z.toFixed(4));
         root.dataset.mode = c.z < 0.08 ? "hero" : c.z > 0.85 ? "atlas" : "travel";
+        if ((scrollRef.current?.scrollTop ?? 0) > 0) root.dataset.reading = "";
+        else delete root.dataset.reading;
 
         if (hero) {
           const m = mobile ? 12 : 44;
@@ -134,19 +141,20 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
   useEffect(() => {
     const root = rootRef.current!;
     const onWheel = (e: WheelEvent) => {
-      if (inPerson()) return; // native scroll through their story
+      if (reading()) return; // native scroll through their story
       e.preventDefault();
       const c = cam.current;
-      if (c.zt < 0.6) return; // mid-flight
       const d = e.ctrlKey ? e.deltaY * 0.012 : e.deltaY * 0.0016;
-      zoomTo(clamp(c.zt + d, 0.6, 1));
+      // Zooming in from the wall lands on the person nearest the pointer.
+      if (d < 0 && c.zt > 0.5 && c.zt + d <= 0.5) aimAt(e.clientX, e.clientY);
+      zoomTo(c.zt + d);
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && c.z > 0.6) c.pxt -= e.deltaX / c.s;
     };
     const pts = new Map<number, { x: number; y: number }>();
     let start = { x: 0, y: 0 };
     let pinch = 0;
     const down = (e: PointerEvent) => {
-      if (inPerson() || (e.target as HTMLElement).closest("button, a")) return;
+      if (reading() || (e.target as HTMLElement).closest("button, a")) return;
       pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
       start = { x: e.clientX, y: e.clientY };
       dragged.current = false;
@@ -167,11 +175,14 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         const d = Math.hypot(a.x - b.x, a.y - b.y);
-        if (pinch) zoomTo(clamp(c.zt - Math.log(d / pinch) * 0.9, 0.6, 1));
+        if (pinch) zoomTo(c.zt - Math.log(d / pinch) * 0.9);
         pinch = d;
         return;
       }
-      if (c.zt >= 0.6) {
+      if (c.zt < 0.9) {
+        // Before the family is fully revealed, dragging up pulls the camera back.
+        zoomTo(c.zt - dy * 0.0035);
+      } else {
         const b = layout.bounds;
         c.pxt = clamp(c.pxt + dx / c.s, -(b.maxX - b.minX) / 2, (b.maxX - b.minX) / 2);
         c.pyt = clamp(c.pyt + dy / c.s, -(b.maxY - b.minY) / 2, (b.maxY - b.minY) / 2);
@@ -182,14 +193,13 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
       pinch = 0;
     };
     const key = (e: KeyboardEvent) => {
-      if (inPerson()) {
+      if (reading()) {
         if (e.key === "Escape") goFamily();
         return;
       }
       const c = cam.current;
-      if (c.zt < 0.6) return;
-      if (["-", "_"].includes(e.key)) zoomTo(clamp(c.zt + 0.2, 0.6, 1));
-      else if (["+", "="].includes(e.key)) zoomTo(clamp(c.zt - 0.2, 0.6, 1));
+      if (["ArrowDown", "PageDown", "-", " "].includes(e.key)) zoomTo(c.zt + 0.25);
+      else if (["ArrowUp", "PageUp", "+", "="].includes(e.key)) zoomTo(c.zt - 0.25);
       else return;
       e.preventDefault();
     };
@@ -220,6 +230,21 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
   const rootIsYou = youId === startId;
   const familyName = surname(root) ?? surname(focus) ?? "Family";
 
+  // Pick who to fly into when zooming in: the card nearest the pointer.
+  const aimAt = (x: number, y: number) => {
+    let best: string | null = null;
+    let bd = Infinity;
+    worldRef.current?.querySelectorAll<HTMLElement>(".card").forEach((el) => {
+      const r = el.querySelector(".card-frame")!.getBoundingClientRect();
+      const d = Math.hypot(r.left + r.width / 2 - x, r.top + r.height / 2 - y);
+      if (d < bd) [bd, best] = [d, el.dataset.id!];
+    });
+    if (best && best !== focusRef.current.id) {
+      const c = cam.current;
+      c.pxt = c.pyt = 0;
+      setFocusId(best);
+    }
+  };
   // Fly into someone's frame (from the wall, or a relative in a story).
   const openPerson = (id: string) => {
     if (dragged.current) return;
@@ -319,8 +344,8 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
           <button className="pill hero-family" onClick={goFamily}>
             ← Back to the family
           </button>
-          <button className="pill hero-scroll" onClick={readOn}>
-            {isYou ? "Your story" : `${first(focus)}'s story`} <span aria-hidden>↓</span>
+          <button className="pill hero-scroll" onClick={() => zoomTo(1)}>
+            Scroll to zoom out <span aria-hidden>↓</span>
           </button>
           <button className="hero-discover" onClick={readOn}>
             <span className="dot" aria-hidden>↓</span>
