@@ -70,7 +70,7 @@ export function ProfileSaveBar({ formId, personId, onClose }: { formId: string; 
         <Msg state={state} />
         <button type="button" className="e-undo" onClick={onClose} disabled={pending}>{n ? "Undo all" : "Cancel"}</button>
         <button type="submit" form={formId} className="e-save" disabled={pending}>
-          {pending ? "Saving…" : "Save to the archive"}
+          {pending ? "Saving…" : "Save"}
           <span aria-hidden="true">✓</span>
         </button>
       </div>
