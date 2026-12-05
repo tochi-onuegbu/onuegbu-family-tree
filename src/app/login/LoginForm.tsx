@@ -51,7 +51,7 @@ export function LoginForm({ expired }: { expired?: boolean }) {
         </button>
        </div>
        <p className="gate-hint">
-         No password needed. Use the email you were invited with and we&apos;ll send you a one-time sign-in link.
+         To access the family lineage site, enter the email you were invited with and we&apos;ll send you a one-time sign-in link.
        </p>
       </div>
       {expired && !state.error && <p className="gate-error">That link has expired or was already used. Enter your email to get a fresh one.</p>}
