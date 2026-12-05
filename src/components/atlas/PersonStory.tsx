@@ -1,16 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { FamilyData, NameType, Person } from "@/lib/types";
 import { birthYear, childrenOf, formatDate, parentsOf, partnersOf, siblingsOf } from "@/lib/family";
-import type { AtlasLayout } from "./layout";
 import { Figure } from "./Figure";
 import { first } from "./util";
 
-// A person, opened in place. Their portrait flies out of the wall, their
-// name fills the room, and their photos and family float around them. Below,
-// their story and the history they lived through.
+// Everything below a person's framed portrait: scroll down from the frame to
+// read their names, life and times, stories, people and photos.
 
 const NAME_LABELS: Record<NameType, string> = {
   native: "Igbo name",
@@ -21,14 +18,6 @@ const NAME_LABELS: Record<NameType, string> = {
   married_surname: "Married name",
   surname: "Family name",
 };
-
-const SLOTS = [
-  { l: 21, t: 15, w: 160, h: 200, r: -2 },
-  { l: 49, t: 10, w: 210, h: 150, r: 0 },
-  { l: 75, t: 19, w: 150, h: 190, r: 2 },
-  { l: 18, t: 64, w: 180, h: 135, r: 1 },
-  { l: 77, t: 62, w: 160, h: 160, r: -1 },
-];
 
 const list = (names: string[]) =>
   names.length <= 1 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
@@ -50,22 +39,15 @@ const pron = (p: Person): Pron =>
 
 interface Props {
   data: FamilyData;
-  layout: AtlasLayout;
   personId: string;
-  origin: DOMRect | null;
   youId: string | null;
   canUpload: boolean;
   onSwitch: (id: string) => void;
-  onClose: () => void;
+  onBack: () => void;
 }
 
-export function PersonDetail({ data, layout, personId, origin, youId, canUpload, onSwitch, onClose }: Props) {
+export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack }: Props) {
   const person = data.people.find((p) => p.id === personId)!;
-  const rootRef = useRef<HTMLDivElement>(null);
-  const portraitRef = useRef<HTMLDivElement>(null);
-  const storyRef = useRef<HTMLDivElement>(null);
-  const peopleRef = useRef<HTMLDivElement>(null);
-  const photosRef = useRef<HTMLDivElement>(null);
   const name = first(person);
   const { their } = pron(person);
   const Their = their[0].toUpperCase() + their.slice(1);
@@ -76,52 +58,8 @@ export function PersonDetail({ data, layout, personId, origin, youId, canUpload,
   const partners = partnersOf(data, person.id);
   const siblings = siblingsOf(data, person.id);
   const kids = childrenOf(data, person.id);
-  const relatives = [...parents, ...partners, ...kids, ...siblings];
   const isMe = youId === person.id;
-
-  // Floating frames: portrait first, then their photos, then their people.
-  const floats = useMemo(() => {
-    const out: { key: string; node: React.ReactNode; onClick?: () => void; caption?: string }[] = [];
-    for (const m of photos.slice(0, 4)) {
-      out.push({
-        key: m.id,
-        // eslint-disable-next-line @next/next/no-img-element
-        node: <img className="fig-img" src={m.url} alt={m.caption || `Photo of ${name}`} />,
-        caption: m.caption,
-        onClick: () => photosRef.current?.scrollIntoView({ behavior: "smooth" }),
-      });
-    }
-    for (const r of relatives) {
-      if (out.length >= 4) break;
-      out.push({ key: r.id, node: <Figure person={r} />, caption: first(r), onClick: () => onSwitch(r.id) });
-    }
-    return out;
-  }, [photos, relatives, name, onSwitch]);
-
-  // Portrait flies from where it hung on the wall.
-  useLayoutEffect(() => {
-    const el = portraitRef.current;
-    rootRef.current?.scrollTo({ top: 0 });
-    if (!el || !origin || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const r = el.getBoundingClientRect();
-    const dx = origin.left + origin.width / 2 - (r.left + r.width / 2);
-    const dy = origin.top + origin.height / 2 - (r.top + r.height / 2);
-    el.animate(
-      [
-        { transform: `translate(${dx}px, ${dy}px) scale(${origin.width / r.width}, ${origin.height / r.height})` },
-        { transform: "none" },
-      ],
-      { duration: 900, easing: "cubic-bezier(.2,.75,.15,1)" },
-    );
-    // origin only matters on first open
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [personId]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
+  const relation = relationLine(data, person);
 
   // Life and times: their own milestones woven with Nigeria's history.
   const born = birthYear(person);
@@ -156,77 +94,19 @@ export function PersonDetail({ data, layout, personId, origin, youId, canUpload,
   const archive = photos.find((m) => m.date?.value && Number(m.date.value.slice(0, 4)) < 2000) ?? photos[0];
   const canEditHere = canUpload || isMe;
 
-  const nodes = layout.nodes;
-  const mm = (() => {
-    const xs = nodes.map((n) => n.x);
-    const ys = nodes.map((n) => n.y);
-    const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
-    const sx = (v: number) => 10 + ((v - minX) / (maxX - minX || 1)) * 130;
-    const sy = (v: number) => 8 + ((v - minY) / (maxY - minY || 1)) * 56;
-    return { sx, sy };
-  })();
-
   return (
-    <div className="detail" ref={rootRef} role="dialog" aria-label={person.displayName}>
-      <section className="d-hero">
-        <button className="pill light d-back" onClick={onClose}>← Back to the family</button>
-        <button className="pill dark d-count" onClick={() => photosRef.current?.scrollIntoView({ behavior: "smooth" })}>
-          {name}&apos;s photos&nbsp;&nbsp;{photos.length}
-        </button>
-
-        <div className="d-float d-portrait" style={slot(0)}>
-          <div className="d-frame" ref={portraitRef}>
-            <Figure person={person} />
-          </div>
-        </div>
-        {floats.map((f, i) => (
-          <div className="d-float d-in" style={{ ...slot(i + 1), animationDelay: `${250 + i * 110}ms` }} key={f.key}>
-            <button className="d-frame" onClick={f.onClick} aria-label={f.caption ?? "Photo"}>
-              {f.node}
-              {f.caption && <span className="d-cap">{f.caption}</span>}
-            </button>
-          </div>
-        ))}
-
-        <h1 className="d-name" key={person.id}>
-          <span>{name}</span>
-        </h1>
-        <p className="d-sub">
-          {person.displayName}
-          <br />
-          {relationLine(data, person)}
-          {person.bio && (
-            <>
-              <br />
-              {person.bio}
-            </>
-          )}
+    <div className="story" aria-label={`${person.displayName}: story`}>
+      <header className="s-intro">
+        <div className="eyebrow-t">{isMe ? "Your story" : `${name}'s story`}</div>
+        <h2>
+          {person.displayName.split(" ").slice(0, -1).join(" ") || name} <i>{person.displayName.split(" ").at(-1)}</i>
+        </h2>
+        <p>
+          {[relation, person.bio].filter(Boolean).join(". ")}
         </p>
-        <div className="d-chips">
-          <button className="pill dark" onClick={() => storyRef.current?.scrollIntoView({ behavior: "smooth" })}>{Their} story ↓</button>
-          <button className="pill light" onClick={() => peopleRef.current?.scrollIntoView({ behavior: "smooth" })}>{Their} people</button>
-          <button className="pill light" onClick={() => photosRef.current?.scrollIntoView({ behavior: "smooth" })}>Photos</button>
-        </div>
+      </header>
 
-        <button className="d-map" onClick={onClose} aria-label="Back to the family view">
-          <span>Where {name} sits</span>
-          <svg width="150" height="72" aria-hidden>
-            {nodes.map((n) => (
-              <rect
-                key={n.id}
-                x={mm.sx(n.x) - 6}
-                y={mm.sy(n.y) - 8}
-                width="12"
-                height="16"
-                rx="2"
-                fill={n.id === person.id ? "var(--terra)" : "#cfd5dc"}
-              />
-            ))}
-          </svg>
-        </button>
-      </section>
-
-      <section className="d-band" ref={storyRef}>
+      <section className="d-band">
         <p>
           {name}&apos;s story, told by the family. Memories, names, voice notes and photos added by anyone in the family
           gather here, going back in time.
@@ -318,7 +198,7 @@ export function PersonDetail({ data, layout, personId, origin, youId, canUpload,
         </div>
       </section>
 
-      <section className="d-people" ref={peopleRef}>
+      <section className="d-people">
         <h2>
           {Their} <i>people</i>
         </h2>
@@ -346,7 +226,7 @@ export function PersonDetail({ data, layout, personId, origin, youId, canUpload,
         )}
       </section>
 
-      <section className="d-photos" ref={photosRef}>
+      <section className="d-photos">
         <h2>
           Photos <i>of {name}</i>
         </h2>
@@ -376,19 +256,8 @@ export function PersonDetail({ data, layout, personId, origin, youId, canUpload,
       </section>
 
       <footer className="d-foot">
-        <button className="pill dark" onClick={onClose}>Back to the family ↑</button>
+        <button className="pill dark" onClick={onBack}>Back to the family ↑</button>
       </footer>
     </div>
   );
-}
-
-function slot(i: number): React.CSSProperties {
-  const s = SLOTS[i];
-  return {
-    left: `${s.l}%`,
-    top: `${s.t}%`,
-    ["--w" as string]: `${s.w}px`,
-    ["--h" as string]: `${s.h}px`,
-    ["--r" as string]: `${s.r}deg`,
-  };
 }
