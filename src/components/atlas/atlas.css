@@ -415,18 +415,18 @@
   min-height: calc(100svh - 44px); display: flex; flex-direction: column; justify-content: center;
   padding: 110px var(--gx) 130px;
 }
-.gate-eyebrow { position: absolute; top: 44px; left: var(--gx); right: var(--gx); font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--orange); }
+.gate-eyebrow { position: absolute; top: 44px; left: var(--gx); right: var(--gx); font-size: 12px; letter-spacing: .28em; text-transform: uppercase; color: var(--navy); }
 .gate-body { margin: 0; width: min(100%, 1240px); animation: fade .8s both; }
-.gate-line { margin: 0; font-family: var(--display); font-size: clamp(54px, 7vw, 104px); line-height: 1.06; }
+.gate-line { margin: 0; font-family: var(--display); font-size: clamp(54px, 7vw, 104px); line-height: 1.06; color: var(--navy); }
 .gate-line label { cursor: text; }
 .gate-line i { font-style: italic; }
 .gate-input {
-  font: inherit; font-style: italic; color: var(--navy); background: none; border: 0; outline: none; border-radius: 0;
-  border-bottom: 3px solid var(--orange); padding: 0; width: 100%; caret-color: var(--orange);
+  font: inherit; font-style: italic; color: var(--orange); background: none; border: 0; outline: none; border-radius: 0;
+  border-bottom: 3px solid var(--navy); padding: 0; width: 100%; caret-color: var(--orange);
   transition: border-color .2s;
 }
 .gate-input::placeholder { color: #c4bfb3; }
-.gate-input:focus { border-bottom-color: var(--orange); }
+.gate-input:focus { border-bottom-color: var(--navy); }
 .gate-act { margin-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 32px 48px; }
 .gate-act-left { display: flex; align-items: center; }
 .gate-act .gate-hint { margin: 0; max-width: 440px; text-align: right; }
