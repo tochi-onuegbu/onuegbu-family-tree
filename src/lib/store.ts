@@ -62,6 +62,8 @@ export async function getFamily(): Promise<FamilyData> {
     sb.from("historical_era").select("*").order("start_date"),
   ]);
   const memberships = await sb.from("person_lineage").select("*");
+  const places = await sb.from("place").select("id, name");
+  const placeName = (id: string | null) => (places.data ?? []).find((x) => x.id === id)?.name ?? undefined;
 
   const urls = await signedUrls([
     ...(people.data ?? []).map((p) => p.portrait_path).filter(Boolean),
@@ -83,6 +85,8 @@ export async function getFamily(): Promise<FamilyData> {
         gender: p.gender === "female" || p.gender === "male" ? p.gender : undefined,
         lineageIds: (memberships.data ?? []).filter((m) => m.person_id === p.id).map((m) => m.lineage_id),
         bio: p.bio ?? undefined,
+        birthplace: placeName(p.birthplace_id),
+        hometown: placeName(p.hometown_id),
         portrait: p.portrait_path ? urls.get(p.portrait_path) ?? undefined : undefined,
       }),
     ),

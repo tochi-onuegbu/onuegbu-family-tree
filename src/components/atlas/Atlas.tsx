@@ -268,6 +268,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
               {parents.length > 0 && `Child of ${parents.map(first).join(" and ")}`}
               {parents.length > 0 && age !== null && " · "}
               {age !== null && age}
+              {focus.birthplace && ` · Born in ${focus.birthplace}`}
             </span>
           </p>
           {prev && (

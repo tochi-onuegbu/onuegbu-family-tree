@@ -39,6 +39,7 @@ export interface Person {
   gender?: "female" | "male";
   lineageIds: string[];
   hometown?: string;
+  birthplace?: string;
   bio?: string;
   /** Path or URL of the portrait, if one has been set. */
   portrait?: string;

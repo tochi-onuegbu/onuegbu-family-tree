@@ -129,7 +129,7 @@ export function PersonDetail({ data, layout, personId, origin, youId, canUpload,
   const end = person.death?.value ? Number(person.death.value.slice(0, 4)) : now;
   type Ev = { year: number; label: string; detail?: string; kind: "life" | "era" | "photo" };
   const events: Ev[] = [];
-  if (born) events.push({ year: born, label: `${name} is born`, detail: formatDate(person.birth), kind: "life" });
+  if (born) events.push({ year: born, label: `${name} is born`, detail: [formatDate(person.birth), person.birthplace && `in ${person.birthplace}`].filter(Boolean).join(" "), kind: "life" });
   for (const p of partners) {
     const u = data.unions.find((x) => x.partnerIds.includes(p.id) && x.partnerIds.includes(person.id));
     if (u?.start?.value) events.push({ year: Number(u.start.value.slice(0, 4)), label: `Marries ${first(p)}`, kind: "life" });
@@ -195,6 +195,12 @@ export function PersonDetail({ data, layout, personId, origin, youId, canUpload,
           {person.displayName}
           <br />
           {relationLine(data, person)}
+          {person.bio && (
+            <>
+              <br />
+              {person.bio}
+            </>
+          )}
         </p>
         <div className="d-chips">
           <button className="pill dark" onClick={() => storyRef.current?.scrollIntoView({ behavior: "smooth" })}>{Their} story ↓</button>
@@ -241,9 +247,21 @@ export function PersonDetail({ data, layout, personId, origin, youId, canUpload,
           <div className="d-chapter">
             <div className="eyebrow-t">Chapter one</div>
             <h2>
-              The names <i>{name} carries</i>
+              Names <i>and roots</i>
             </h2>
             <dl className="d-names">
+              {person.birthplace && (
+                <div>
+                  <dt>Born in</dt>
+                  <dd>{person.birthplace}</dd>
+                </div>
+              )}
+              {person.hometown && (
+                <div>
+                  <dt>Hometown</dt>
+                  <dd>{person.hometown}</dd>
+                </div>
+              )}
               {person.names.map((n, i) => (
                 <div key={i}>
                   <dt>{NAME_LABELS[n.type]}</dt>
