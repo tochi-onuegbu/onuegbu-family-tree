@@ -318,9 +318,14 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
           <span className="hero-shade" />
         </div>
         <div className="hero-content" key={`c-${focusId}`}>
+          <button className="pill dark hero-family" onClick={goFamily}>
+            <span aria-hidden>←</span> Back to the family tree
+          </button>
           <div className="hero-mark left">{familyName}</div>
           <div className="hero-mark right">Lineage</div>
-          <h1 className="hero-name">{first(focus)}</h1>
+          <h1 className="hero-name" style={{ ["--len" as string]: Math.max(first(focus).length, 5) }}>
+            {first(focus)}
+          </h1>
           <p className="hero-sub">
             {focus.displayName}
             <br />
@@ -332,24 +337,24 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
             </span>
           </p>
           {prev && (
-            <button className="pill hero-prev" onClick={() => switchTo(prev.id)}>
-              ← {first(prev)}
-            </button>
+            <div className="hero-side left">
+              <button className="pill hero-prev" onClick={() => switchTo(prev.id)}>
+                ← {first(prev)}
+              </button>
+            </div>
           )}
           {next && (
-            <button className="pill hero-next" onClick={() => switchTo(next.id)}>
-              {first(next)} →
-            </button>
+            <div className="hero-side right">
+              <button className="pill hero-next" onClick={() => switchTo(next.id)}>
+                {first(next)} →
+              </button>
+            </div>
           )}
-          <button className="pill hero-family" onClick={goFamily}>
-            ← Back to the family
-          </button>
-          <button className="pill hero-scroll" onClick={() => zoomTo(1)}>
-            Scroll to zoom out <span aria-hidden>↓</span>
-          </button>
           <button className="hero-discover" onClick={readOn}>
             <span className="dot" aria-hidden>↓</span>
-            Discover {first(focus)}
+            <span>
+              Click to discover <b>{first(focus)}</b>
+            </span>
           </button>
         </div>
       </div>

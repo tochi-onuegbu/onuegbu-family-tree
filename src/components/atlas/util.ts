@@ -1,6 +1,8 @@
 import type { Person } from "@/lib/types";
 
-export const first = (p: Person) => p.displayName.split(" ")[0];
+// What the family calls them: their nickname (Oma, Nwaeze) if they have one.
+export const first = (p: Person) =>
+  p.names.find((n) => n.type === "nickname")?.value ?? p.displayName.split(" ")[0];
 
 export function ageOf(p: Person, now = new Date()) {
   if (!p.isLiving || !p.birth.value || p.birth.precision === "unknown") return null;
