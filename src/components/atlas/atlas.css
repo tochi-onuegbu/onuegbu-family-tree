@@ -426,6 +426,8 @@
   transition: border-color .2s;
 }
 .gate-input::placeholder { color: #c4bfb3; }
+.gate-code { letter-spacing: .18em; max-width: 7em; }
+.gate-hint a { color: var(--navy); }
 .gate-input:focus { border-bottom-color: var(--navy); }
 .gate-act { margin-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 32px 48px; }
 .gate-act-left { display: flex; align-items: center; }
