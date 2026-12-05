@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
+import { BioForm, LifeEventForm, NameForm, RemoveEvent, RemoveStory, StoryForm } from "./EditForms";
 import type { FamilyData, NameType, Person } from "@/lib/types";
 import { birthYear, childrenOf, formatDate, parentsOf, partnersOf, siblingsOf } from "@/lib/family";
 import { Figure } from "./Figure";
@@ -42,11 +44,17 @@ interface Props {
   personId: string;
   youId: string | null;
   canUpload: boolean;
+  /** May edit this page (themselves, their parent, or an admin). */
+  canEdit?: boolean;
+  /** Signed-in family member: may add stories. */
+  member?: { userId: string; name: string } | null;
   onSwitch: (id: string) => void;
   onBack: () => void;
 }
 
-export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack }: Props) {
+export function PersonStory({ data, personId, youId, canUpload, canEdit, member, onSwitch, onBack }: Props) {
+  const [editing, setEditing] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const person = data.people.find((p) => p.id === personId)!;
   const name = first(person);
   const { their } = pron(person);
@@ -65,8 +73,11 @@ export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack
   const born = birthYear(person);
   const now = new Date().getFullYear();
   const end = person.death?.value ? Number(person.death.value.slice(0, 4)) : now;
-  type Ev = { year: number; label: string; detail?: string; kind: "life" | "era" | "photo" };
+  type Ev = { year: number; label: string; detail?: string; kind: "life" | "era" | "photo"; own?: (typeof ownEvents)[number] };
+  const ownEvents = (data.lifeEvents ?? []).filter((e) => e.personId === person.id);
   const events: Ev[] = [];
+  for (const e of ownEvents)
+    if (e.date.value) events.push({ year: Number(e.date.value.slice(0, 4)), label: e.title, detail: [e.date.precision !== "year" && formatDate(e.date), e.note].filter(Boolean).join(". "), kind: "life", own: e });
   if (born) events.push({ year: born, label: `${name} is born`, detail: [formatDate(person.birth), person.birthplace && `in ${person.birthplace}`].filter(Boolean).join(" "), kind: "life" });
   for (const p of partners) {
     const u = data.unions.find((x) => x.partnerIds.includes(p.id) && x.partnerIds.includes(person.id));
@@ -110,6 +121,12 @@ export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack
         <p>
           {[relation, person.bio].filter(Boolean).join(". ")}
         </p>
+        {canEdit && (
+          <button className={`pill ${editing ? "light" : "dark"} s-edit`} onClick={() => setEditing((v) => !v)}>
+            {editing ? "Done editing" : isMe ? "Edit your page" : `Edit ${name}'s page`}
+          </button>
+        )}
+        {editing && <BioForm personId={person.id} bio={person.bio} />}
       </header>
 
       <section className="d-band">
@@ -148,7 +165,7 @@ export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack
                   <dd>{person.hometown}</dd>
                 </div>
               )}
-              {person.names.map((n, i) => (
+              {!editing && person.names.map((n, i) => (
                 <div key={i}>
                   <dt>{NAME_LABELS[n.type]}</dt>
                   <dd>
@@ -158,7 +175,16 @@ export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack
                 </div>
               ))}
             </dl>
-            {person.names.some((n) => n.type === "native" && !n.meaning) && (
+            {editing && (
+              <div className="e-names">
+                {person.names.map((n, i) => (
+                  <NameForm key={n.id ?? i} personId={person.id} name={n} />
+                ))}
+                <div className="e-sub">Add a name</div>
+                <NameForm key={`new-${person.names.length}`} personId={person.id} />
+              </div>
+            )}
+            {!editing && person.names.some((n) => n.type === "native" && !n.meaning) && (
               <p className="d-muted">What does the Igbo name mean, and who gave it? Ask the family and add it here.</p>
             )}
           </div>
@@ -169,16 +195,38 @@ export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack
               Life <i>and times</i>
             </h2>
             <ol className="d-times">
-              {events.map((e, i) => (
-                <li key={i} className={e.kind}>
-                  <span className="yr">{e.year}</span>
-                  <span>
-                    <b>{e.label}</b>
-                    {e.detail && <small>{e.detail}</small>}
-                  </span>
-                </li>
-              ))}
+              {events.map((e, i) =>
+                e.own && open === e.own.id ? (
+                  <li key={i} className="life">
+                    <span className="yr">{e.year}</span>
+                    <LifeEventForm personId={person.id} event={e.own} onDone={() => setOpen(null)} />
+                  </li>
+                ) : (
+                  <li key={i} className={e.kind}>
+                    <span className="yr">{e.year}</span>
+                    <span>
+                      <b>{e.label}</b>
+                      {e.detail && <small>{e.detail}</small>}
+                      {editing && e.own && (
+                        <span className="e-tools">
+                          <button className="e-link" onClick={() => setOpen(e.own!.id)}>Edit</button>
+                          <RemoveEvent id={e.own.id} />
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ),
+              )}
             </ol>
+            {canEdit &&
+              (editing ? (
+                <div className="e-add">
+                  <div className="e-sub">Add a moment to {isMe ? "your" : `${name}'s`} timeline</div>
+                  <LifeEventForm key={`new-${ownEvents.length}`} personId={person.id} />
+                </div>
+              ) : (
+                <button className="e-link e-plus" onClick={() => setEditing(true)}>+ Add a moment</button>
+              ))}
           </div>
 
           <div className="d-chapter">
@@ -192,14 +240,32 @@ export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack
                 things to collect.
               </p>
             ) : (
-              stories.map((s) => (
-                <article key={s.id} className="d-story">
-                  <h3>{s.title}</h3>
-                  {s.toldBy && <small>As told by {s.toldBy}</small>}
-                  <p>{s.body}</p>
-                </article>
-              ))
+              stories.map((s) =>
+                open === s.id && member ? (
+                  <StoryForm key={s.id} personId={person.id} name={name} teller={member.name} story={s} onDone={() => setOpen(null)} />
+                ) : (
+                  <article key={s.id} className="d-story">
+                    <h3>{s.title}</h3>
+                    {s.toldBy && <small>As told by {s.toldBy}</small>}
+                    <p>{s.body}</p>
+                    {member && s.authorId === member.userId && (
+                      <span className="e-tools">
+                        <button className="e-link" onClick={() => setOpen(s.id)}>Edit</button>
+                        <RemoveStory id={s.id} />
+                      </span>
+                    )}
+                  </article>
+                ),
+              )
             )}
+            {member &&
+              (open === "new-story" ? (
+                <StoryForm personId={person.id} name={name} teller={member.name} onDone={() => setOpen(null)} />
+              ) : (
+                <button className="pill dark e-story-btn" onClick={() => setOpen("new-story")}>
+                  {isMe ? "Add a story about yourself" : `Tell a story about ${name}`}
+                </button>
+              ))}
           </div>
         </div>
       </section>

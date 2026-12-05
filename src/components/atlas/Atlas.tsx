@@ -33,9 +33,12 @@ interface Props {
   canUpload: boolean;
   signedIn: boolean;
   admin?: boolean;
+  /** People whose pages this viewer may edit. */
+  editable?: string[];
+  member?: { userId: string; name: string } | null;
 }
 
-export function Atlas({ data, startId, youId, canUpload, signedIn, admin }: Props) {
+export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editable = [], member = null }: Props) {
   const [focusId, setFocusId] = useState(startId);
   const [hovered, setHovered] = useState<string | null>(null);
   // The wall is always laid out around the starting person; focusId is
@@ -195,6 +198,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin }: Prop
       pinch = 0;
     };
     const key = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).closest?.("input, textarea, select, [contenteditable]")) return;
       if (reading()) {
         if (e.key === "Escape") goFamily();
         return;
@@ -369,6 +373,8 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin }: Prop
           personId={focusId}
           youId={youId}
           canUpload={canUpload}
+          canEdit={editable.includes(focusId)}
+          member={member}
           onSwitch={switchTo}
           onBack={goFamily}
         />

@@ -314,3 +314,41 @@
   .m-row { grid-template-columns: 48px 1fr; }
   .m-row > form, .m-row > .m-msg { grid-column: 1 / -1; }
 }
+
+/* Editing a page in place */
+.s-edit { margin-top: 22px; cursor: pointer; }
+.e-form { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.e-form input, .e-form textarea, .e-form select {
+  font: inherit; font-size: 14.5px; color: var(--ink); background: #fff; border: 1px solid #ddd6c9; border-radius: 8px;
+  padding: 10px 12px; outline: none; transition: border-color .25s; width: 100%; box-sizing: border-box;
+}
+.e-form input:focus, .e-form textarea:focus, .e-form select:focus { border-color: var(--ink); }
+.e-form textarea { resize: vertical; line-height: 1.5; }
+.e-form label span { display: block; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--mute); margin-bottom: 6px; }
+.e-bio { max-width: 560px; margin: 24px auto 0; }
+.e-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.e-actions .pill { cursor: pointer; }
+.e-msg { font-size: 13px; color: var(--mute); }
+.e-msg.err { color: var(--terra); }
+.e-link { font: inherit; font-size: 12.5px; border: 0; background: none; padding: 0; color: var(--mute); text-decoration: underline; cursor: pointer; }
+.e-link:hover { color: var(--terra); }
+.e-tiny { display: inline; }
+.e-tools { display: flex; gap: 14px; margin-top: 6px; }
+.e-names { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.e-row { display: flex; align-items: center; gap: 10px; }
+.e-row > .e-form { flex: 1; }
+.e-inline { display: grid; grid-template-columns: 130px 1fr 1.4fr auto; align-items: center; gap: 8px; }
+.e-inline .e-msg { grid-column: 1 / -1; }
+.e-sub { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--terra); margin: 14px 0 4px; }
+.e-add { margin-top: 18px; padding: 18px; background: #fff; border-radius: 12px; }
+.e-add .e-sub { margin-top: 0; }
+.e-date { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; }
+.e-plus { margin-top: 14px; font-size: 13.5px; color: var(--terra); }
+.e-story { margin-top: 18px; padding: 18px; background: #fff; border-radius: 12px; }
+.e-told { max-width: 260px; }
+.e-story-btn { margin-top: 18px; cursor: pointer; }
+.d-times li .e-form { grid-column: 2; }
+@media (max-width: 700px) {
+  .e-inline { grid-template-columns: 1fr; }
+  .e-row { align-items: flex-start; }
+}
