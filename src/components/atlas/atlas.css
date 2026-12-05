@@ -475,13 +475,14 @@
   .gate-line { font-size: clamp(44px, 13vw, 64px); }
   .gate-input { width: 100%; font-size: .62em; }
   .gate-act { flex-direction: column; align-items: stretch; }
-  .gate-act-left { display: block; }
   .gate-act .gate-hint { text-align: left; }
   .gate-otp { gap: 6px; margin-top: 28px; }
   .gate-otp-box { flex: 1 1 0; min-width: 0; width: auto; height: 60px; border-radius: 12px; font-size: 32px; }
   .gate-otp-dash { font-size: 26px; padding: 0 2px; }
   .gate-eyebrow { text-align: left; }
-  .gate-go { width: 100%; justify-content: space-between; }
+  .gate-go { font-size: 16px; gap: 14px; padding: 6px 6px 6px 22px; margin: 0; }
+  .gate-go-dot { width: 40px; height: 40px; font-size: 17px; }
+  .gate-act-left { display: flex; }
   .gate-enter { display: none; }
   .gate-mark { bottom: 30px; font-size: 26px; }
 }
