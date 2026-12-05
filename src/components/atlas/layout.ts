@@ -1,5 +1,6 @@
 import type { FamilyData, Person } from "@/lib/types";
 import { childrenOf, parentsOf, partnersOf, sortByAge } from "@/lib/family";
+import { kinship } from "@/lib/kinship";
 
 // Places everyone connected to the focus person on a flat "gallery wall":
 // older generations above, younger below, Dad's side (the shared surname)
@@ -28,17 +29,6 @@ export interface AtlasLayout {
 }
 
 const surname = (p: Person) => p.names.find((n) => n.type === "surname")?.value;
-
-function word(gen: number, g: Person["gender"], kind: "line" | "partner" | "sibling") {
-  if (kind === "partner") return "Partner";
-  if (kind === "sibling") return g === "female" ? "Sister" : g === "male" ? "Brother" : "Sibling";
-  if (gen === -1) return g === "female" ? "Mother" : g === "male" ? "Father" : "Parent";
-  if (gen === -2) return g === "female" ? "Grandmother" : g === "male" ? "Grandfather" : "Grandparent";
-  if (gen < -2) return "Ancestor";
-  if (gen === 1) return g === "female" ? "Daughter" : g === "male" ? "Son" : "Child";
-  if (gen === 2) return "Grandchild";
-  return "Relative";
-}
 
 export function layoutAtlas(data: FamilyData, focusId: string): AtlasLayout {
   const byId = new Map(data.people.map((p) => [p.id, p]));
@@ -82,17 +72,10 @@ export function layoutAtlas(data: FamilyData, focusId: string): AtlasLayout {
     }
   }
 
-  // Relationship words, relative to the focus person.
+  // Relationship words, relative to the focus person (whoever signed in).
   const focusParents = new Set(parentsOf(data, focusId).map((p) => p.id));
   const focusPartners = new Set(partnersOf(data, focusId).map((p) => p.id));
-  for (const [id, g] of gen) {
-    const p = byId.get(id)!;
-    if (id === focusId) rel.set(id, "");
-    else if (focusPartners.has(id)) rel.set(id, word(0, p.gender, "partner"));
-    else if (g === 0 && parentsOf(data, id).some((pp) => focusParents.has(pp.id))) rel.set(id, word(0, p.gender, "sibling"));
-    else if (directLine.has(id)) rel.set(id, word(g, p.gender, "line"));
-    else rel.set(id, g < 0 ? "Family elder" : "Relative");
-  }
+  for (const id of gen.keys()) rel.set(id, kinship(data, focusId, id));
 
   // Rows, starting from the focus row and working outwards.
   const rows = new Map<number, string[]>();

@@ -72,6 +72,12 @@ export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack
     const u = data.unions.find((x) => x.partnerIds.includes(p.id) && x.partnerIds.includes(person.id));
     if (u?.start?.value) events.push({ year: Number(u.start.value.slice(0, 4)), label: `Marries ${first(p)}`, detail: formatDate(u.start), kind: "life" });
   }
+  // Where their family story starts: their parents' wedding.
+  if (parents.length === 2) {
+    const u = data.unions.find((x) => parents.every((pp) => x.partnerIds.includes(pp.id)));
+    if (u?.start?.value)
+      events.push({ year: Number(u.start.value.slice(0, 4)), label: `${first(parents[0])} and ${first(parents[1])} get married`, detail: `${Their} parents' wedding, ${formatDate(u.start)}`, kind: "life" });
+  }
   for (const k of kids) {
     const y = birthYear(k);
     if (y) events.push({ year: y, label: `${first(k)} is born`, detail: formatDate(k.birth), kind: "life" });
@@ -83,7 +89,7 @@ export function PersonStory({ data, personId, youId, canUpload, onSwitch, onBack
     for (const e of data.eras) {
       const ys = Number(e.start.slice(0, 4));
       const ye = Number(e.end.slice(0, 4));
-      if (ye >= born - 12 && ys <= end) {
+      if (ye >= born && ys <= end) {
         const when = ye < born ? `Before ${name} was born` : ys === born && ye === born ? `The year ${name} was born` : ys <= born ? `${name} was born during it` : `${name} was about ${ys - born}`;
         events.push({ year: ys, label: e.name, detail: `${when}. ${e.note}`, kind: "era" });
       }

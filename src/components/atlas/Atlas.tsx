@@ -8,6 +8,7 @@ import { assignPalettes, Figure } from "./Figure";
 import { PersonStory } from "./PersonStory";
 import { Links } from "./Links";
 import { V2Nav } from "./V2Nav";
+import { kinship, yourKin } from "@/lib/kinship";
 import { ageOf, first, igboWord } from "./util";
 
 const surname = (p: Person) => p.names.find((n) => n.type === "surname" || n.type === "married_surname")?.value;
@@ -226,6 +227,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
   const parents = parentsOf(data, focusId);
   const age = ageOf(focus);
   const isYou = youId === focusId;
+  const toYou = youId && !isYou ? yourKin(kinship(data, youId, focusId)) : "";
   const root = byId.get(startId)!;
   const rootIsYou = youId === startId;
   const familyName = surname(root) ?? surname(focus) ?? "Family";
@@ -330,6 +332,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
             {focus.displayName}
             <br />
             <span>
+              {toYou && `${toYou} · `}
               {parents.length > 0 && `Child of ${parents.map(first).join(" and ")}`}
               {parents.length > 0 && age !== null && " · "}
               {age !== null && age}
