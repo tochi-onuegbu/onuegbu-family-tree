@@ -426,12 +426,23 @@
   transition: border-color .2s;
 }
 .gate-input::placeholder { color: #c4bfb3; }
-.gate-code { letter-spacing: .18em; max-width: 7em; }
+/* The code: six boxes, three, a dash, three. */
+.gate-otp { display: flex; align-items: center; gap: 12px; margin-top: 36px; }
+.gate-otp-box {
+  width: 72px; height: 88px; box-sizing: border-box; border: 1.5px solid #d9d3c6; border-radius: 16px; background: #fff;
+  text-align: center; font-family: var(--display); font-size: 48px; color: #5d6f93; caret-color: var(--navy); outline: none;
+  transition: border-color .2s, box-shadow .2s;
+}
+.gate-otp-box:focus { border-color: var(--navy); box-shadow: 0 0 0 4px rgba(30,47,85,.1); }
+.gate-otp-dash { font-family: var(--display); font-size: 40px; color: #b9b3a6; padding: 0 6px; }
+.gate-go:disabled:not(:has(.gate-spin)) { opacity: .45; }
 .gate-hint a { color: var(--navy); }
 .gate-input:focus { border-bottom-color: var(--navy); }
 .gate-act { margin-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 32px 48px; }
 .gate-act-left { display: flex; align-items: center; }
 .gate-act .gate-hint { margin: 0; max-width: 440px; text-align: right; }
+.gate-act.stack { flex-direction: column; align-items: flex-start; gap: 22px; }
+.gate-act.stack .gate-hint { text-align: left; }
 .gate-hint { margin: 26px 0 0; font-size: 15px; line-height: 1.55; color: var(--mute); max-width: 540px; }
 .gate-hint b { font-weight: 600; color: var(--ink); }
 .gate-error { margin: 18px 0 0; font-size: 14.5px; color: #b42318; }
@@ -466,6 +477,9 @@
   .gate-act { flex-direction: column; align-items: stretch; }
   .gate-act-left { display: block; }
   .gate-act .gate-hint { text-align: left; }
+  .gate-otp { gap: 6px; margin-top: 28px; }
+  .gate-otp-box { flex: 1 1 0; min-width: 0; width: auto; height: 60px; border-radius: 12px; font-size: 32px; }
+  .gate-otp-dash { font-size: 26px; padding: 0 2px; }
   .gate-eyebrow { text-align: left; }
   .gate-go { width: 100%; justify-content: space-between; }
   .gate-enter { display: none; }
