@@ -90,7 +90,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
         const cx = lerp(0, ocx, u) - c.px;
         const cy = lerp(0, ocy, u) - c.py;
         c.s = s;
-        world.style.transform = `translate3d(${vw / 2 - cx * s}px, ${vh / 2 - cy * s}px, 0) scale(${s})`;
+        world.style.transform = `translate(${vw / 2 - cx * s}px, ${vh / 2 - cy * s}px) scale(${s})`;
         world.style.setProperty("--inv", String(1 / s));
         root.style.setProperty("--z", c.z.toFixed(4));
         root.dataset.mode = c.z < 0.08 ? "hero" : c.z > 0.85 ? "atlas" : "travel";
@@ -104,7 +104,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
           const y = lerp(m, cardY, t);
           const w = lerp(vw - 2 * m, CARD_W * s, t);
           const h = lerp(vh - 2 * m, CARD_H * s, t);
-          hero.style.transform = `translate3d(${x}px, ${y}px, 0)`;
+          hero.style.transform = `translate(${x}px, ${y}px)`;
           hero.style.width = `${w}px`;
           hero.style.height = `${h}px`;
           hero.style.visibility = t > 0.995 ? "hidden" : "visible";

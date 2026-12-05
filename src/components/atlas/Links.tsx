@@ -57,17 +57,20 @@ export function familyLinks(data: FamilyData, nodes: Placed[]) {
     if (!kids.length) continue;
     // A short stem drops between the parents to just below their names, then
     // the line fans out to each child, so nothing crosses a face or a name.
-    const busY = Math.max(...parents.map((p) => p.y)) + CARD_H / 2 + 58;
-    links.push({ key: `s-${key}`, d: `M ${jx} ${jy} L ${jx} ${busY}`, ids, kind: "child" });
+    // Clean right angles with soft corners: a stem drops from the couple to a
+    // rail just below their names, and from the rail one line drops to each child.
+    const busY = Math.max(...parents.map((p) => p.y)) + CARD_H / 2 + 62;
+    const R = 18;
+    links.push({ key: `s-${key}`, d: `M ${jx} ${jy} V ${busY}`, ids, kind: "child" });
     for (const k of kids) {
       const ky = k.y - CARD_H / 2 - 16;
-      const dy = ky - busY;
-      links.push({
-        key: `k-${key}-${k.id}`,
-        d: `M ${jx} ${busY} C ${jx} ${busY + dy * 0.7}, ${k.x} ${ky - dy * 0.7}, ${k.x} ${ky}`,
-        ids: [...parents.map((p) => p.id), k.id],
-        kind: "child",
-      });
+      const dx = k.x - jx;
+      const r = Math.min(R, Math.abs(dx) / 2, (ky - busY) / 2);
+      const d =
+        Math.abs(dx) < 1
+          ? `M ${jx} ${busY} V ${ky}`
+          : `M ${jx} ${busY} H ${k.x - Math.sign(dx) * r} Q ${k.x} ${busY} ${k.x} ${busY + r} V ${ky}`;
+      links.push({ key: `k-${key}-${k.id}`, d, ids: [...parents.map((p) => p.id), k.id], kind: "child" });
       ends.push({ key: `e-${key}-${k.id}`, x: k.x, y: ky, ids: [...parents.map((p) => p.id), k.id] });
     }
   }
