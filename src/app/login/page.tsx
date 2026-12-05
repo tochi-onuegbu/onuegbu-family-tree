@@ -1,21 +1,35 @@
 import { LoginForm } from "./LoginForm";
 import "@/components/atlas/atlas.css";
 
-// The door to the family archive: one rich frame, a greeting, an email box.
+// Sign-in: "Nnọọ, welcome home." on flat tomato, with a family-only
+// admission ticket that holds the email box.
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   return (
-    <div className="gate">
-      <div className="gate-frame">
-        <div className="gate-eyebrow">The Onuegbu family archive</div>
-        <h1 className="gate-hello">Nnọọ</h1>
-        <p className="gate-sub">Welcome home. Sign in and we&apos;ll take you to your place in the family.</p>
+    <main className="gate">
+      <h1 className="gate-hello">
+        Nnọọ,
+        <br />
+        <i>welcome</i>
+        <br />
+        home.
+      </h1>
+      <section className="ticket" aria-label="Sign in">
+        <div className="ticket-kicker">Admit one · Family only</div>
+        <h2 className="ticket-title">
+          The Onuegbu
+          <br />
+          Family Archive
+        </h2>
+        <div className="ticket-tear" aria-hidden="true" />
         {error && <p className="gate-error">That link has expired or was already used. Ask for a new one below.</p>}
         <LoginForm />
-        <p className="gate-note">Private to the family. No password needed.</p>
-        <div className="gate-mark left">Onuegbu</div>
-        <div className="gate-mark right">Lineage</div>
-      </div>
-    </div>
+        <div className="ticket-meta">
+          <span>No password needed</span>
+          <span>Nº 0001</span>
+        </div>
+      </section>
+      <p className="gate-foot">We&apos;ll email you a link that opens on your own frame.</p>
+    </main>
   );
 }

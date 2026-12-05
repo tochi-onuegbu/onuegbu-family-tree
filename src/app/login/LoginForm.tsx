@@ -8,24 +8,25 @@ export function LoginForm() {
   if (state.sent) {
     return (
       <p className="gate-sent" role="status">
-        Check <b>{state.sent}</b> for your sign-in link. It opens the family lineage on this device.
+        Your ticket is on its way. Check <b>{state.sent}</b> and open the link on this device.
       </p>
     );
   }
   return (
     <>
       <form action={action} className="gate-form">
+        <label htmlFor="gate-email">Your email</label>
         <input
+          id="gate-email"
           type="text"
           inputMode="email"
           autoComplete="email"
           name="email"
           required
-          placeholder="Your email"
-          aria-label="Your email"
+          placeholder="you@email.com"
         />
-        <button className="pill dark" disabled={pending}>
-          {pending ? "Sending…" : "Email me a link →"}
+        <button disabled={pending}>
+          {pending ? "Sending…" : "Email me my ticket →"}
         </button>
       </form>
       {state.error && <p className="gate-error" role="alert">{state.error}</p>}
