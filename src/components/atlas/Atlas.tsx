@@ -330,6 +330,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
           </button>
           <div className="hero-mark left">{familyName}</div>
           <div className="hero-mark right">Lineage</div>
+          <div className="hero-title">
           <h1 className="hero-name" style={{ ["--len" as string]: Math.max(first(focus).length, 5) }}>
             {first(focus)}
           </h1>
@@ -344,6 +345,7 @@ export function Atlas({ data, startId, youId, canUpload, signedIn, admin, editab
               {focus.birthplace && ` · Born in ${focus.birthplace}`}
             </span>
           </p>
+          </div>
           {prev && (
             <div className="hero-side left">
               <button className="pill hero-prev" onClick={() => switchTo(prev.id)}>
