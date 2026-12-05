@@ -72,6 +72,7 @@ export async function getFamily(): Promise<FamilyData> {
   ]);
   const memberships = await sb.from("person_lineage").select("*");
   const lifeEvents = await sb.from("life_event").select("*").order("event_date");
+  const notes = await sb.from("note").select("*").order("created_at", { ascending: false });
   const places = await sb.from("place").select("id, name");
   const placeName = (id: string | null) => (places.data ?? []).find((x) => x.id === id)?.name ?? undefined;
 
@@ -144,6 +145,16 @@ export async function getFamily(): Promise<FamilyData> {
       date: fuzzy(e.event_date, e.precision, "on"),
       title: e.title,
       note: e.note ?? undefined,
+    })),
+    notes: (notes.data ?? []).map((n) => ({
+      id: n.id,
+      personId: n.person_id,
+      topic: n.topic,
+      body: n.body,
+      authorId: n.author ?? undefined,
+      authorName: n.author_name ?? undefined,
+      status: n.status,
+      createdAt: n.created_at,
     })),
     eras: (eras.data ?? []).map((e) => ({
       id: e.id,

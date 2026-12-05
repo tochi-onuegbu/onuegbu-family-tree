@@ -5,6 +5,7 @@ import { BioField, LifeEventForm, NamesField, PhotoDelete, PhotoUploader, Profil
 import type { FamilyData, NameType, Person } from "@/lib/types";
 import { birthYear, childrenOf, formatDate, parentsOf, partnersOf, siblingsOf } from "@/lib/family";
 import { Figure } from "./Figure";
+import { Notes } from "./Notes";
 import { first } from "./util";
 
 // Everything below a person's framed portrait: scroll down from the frame to
@@ -266,6 +267,20 @@ export function PersonStory({ data, personId, youId, canUpload, canEdit, member,
                   {isMe ? "Add a story about yourself" : `Tell a story about ${name}`}
                 </button>
               ))}
+          </div>
+
+          <div className="d-chapter">
+            <div className="eyebrow-t">Chapter four</div>
+            <h2>
+              Family <i>notes</i>
+            </h2>
+            <Notes
+              personId={person.id}
+              name={name}
+              notes={(data.notes ?? []).filter((n) => n.personId === person.id)}
+              member={member ?? null}
+              canEdit={!!canEdit}
+            />
           </div>
         </div>
       </section>

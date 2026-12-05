@@ -35,3 +35,20 @@ export async function removeInvite(form: FormData) {
   await sb.from("invite").delete().eq("email", String(form.get("email") ?? ""));
   revalidatePath("/members");
 }
+
+// Per-person override of which sides of the family they see. "auto" removes
+// the override and leaves it to the bloodline rule.
+export async function setSide(form: FormData) {
+  const viewer = await getViewer();
+  if (!canEditAll(viewer)) return;
+  const personId = String(form.get("personId") ?? "");
+  const lineageId = String(form.get("lineageId") ?? "");
+  const access = String(form.get("access") ?? "auto");
+  const sb = await supabaseServer();
+  if (access === "show" || access === "hide") {
+    await sb.from("member_lineage_access").upsert({ person_id: personId, lineage_id: lineageId, access });
+  } else {
+    await sb.from("member_lineage_access").delete().eq("person_id", personId).eq("lineage_id", lineageId);
+  }
+  revalidatePath("/members");
+}

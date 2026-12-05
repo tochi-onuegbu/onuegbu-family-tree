@@ -113,6 +113,18 @@ export interface HistoricalEra {
   note: string;
 }
 
+export type NoteTopic = "name" | "date" | "place" | "story" | "photo" | "other";
+export interface Note {
+  id: string;
+  personId: string;
+  topic: NoteTopic;
+  body: string;
+  authorId?: string;
+  authorName?: string;
+  status: "open" | "fixed";
+  createdAt: string;
+}
+
 export interface FamilyData {
   lineages: Lineage[];
   people: Person[];
@@ -122,4 +134,5 @@ export interface FamilyData {
   stories: Story[];
   eras: HistoricalEra[];
   lifeEvents?: LifeEvent[];
+  notes?: Note[];
 }
