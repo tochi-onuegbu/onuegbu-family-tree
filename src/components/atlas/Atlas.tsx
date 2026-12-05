@@ -107,7 +107,11 @@ export function Atlas({ data, startId, youId, canUpload, signedIn }: Props) {
           hero.style.transform = `translate(${x}px, ${y}px)`;
           hero.style.width = `${w}px`;
           hero.style.height = `${h}px`;
-          hero.style.visibility = t > 0.995 ? "hidden" : "visible";
+          const landed = t > 0.995;
+          hero.style.visibility = landed ? "hidden" : "visible";
+          // The hero frame *is* the focus card until it lands, so only one shows.
+          const fc = world.querySelector<HTMLElement>(".card.focus");
+          if (fc) fc.style.visibility = landed ? "visible" : "hidden";
         }
       }
       raf = requestAnimationFrame(tick);
